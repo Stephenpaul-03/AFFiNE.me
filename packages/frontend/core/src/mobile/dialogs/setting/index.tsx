@@ -1,4 +1,5 @@
 import { notify } from '@affine/component';
+import { AIIntelligenceSettings } from '@affine/core/components/settings/ai-intelligence';
 import { StorageSyncSettings } from '@affine/core/components/settings/storage-sync';
 import { AuthService } from '@affine/core/modules/cloud';
 import type {
@@ -125,6 +126,7 @@ const MobileSetting = ({
       {status === 'authenticated' ? <DevicesGroup /> : null}
       <AppearanceGroup />
       <StorageSyncSettings />
+      <AIIntelligenceSettings />
       <AboutGroup />
       <ExperimentalFeatureSetting />
       <SupportGroup />

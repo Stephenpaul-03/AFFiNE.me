@@ -7,6 +7,7 @@ export type SettingTab =
   | 'notifications'
   | 'appearance'
   | 'storage-sync'
+  | 'ai-intelligence'
   | 'about'
   | 'plans'
   | 'billing'

@@ -8,6 +8,7 @@ import { html } from 'lit';
 
 import type { AIItemGroupConfig } from '../../components/ai-item/types';
 import { AIAppEvents } from '../../provider';
+import { usesLocalAIRequest } from '../../runtime/request/provider';
 import { getAIPanelWidget } from '../../utils/ai-widgets';
 import { getEdgelessCopilotWidget } from '../../utils/edgeless';
 import { extractSelectedContent } from '../../utils/extract';
@@ -35,8 +36,10 @@ export function edgelessToolbarAIEntryConfig(): ToolbarModuleConfig {
         content: ({ host, chain }) => {
           const filteredGroups = edgelessAIGroups.reduce<AIItemGroupConfig[]>(
             (pre, group) => {
-              const filtered = group.items.filter(item =>
-                item.showWhen?.(chain, 'edgeless' as DocMode, host)
+              const filtered = group.items.filter(
+                item =>
+                  (!item.requiresOfficialAI || !usesLocalAIRequest()) &&
+                  item.showWhen?.(chain, 'edgeless' as DocMode, host)
               );
 
               if (filtered.length > 0) pre.push({ ...group, items: filtered });

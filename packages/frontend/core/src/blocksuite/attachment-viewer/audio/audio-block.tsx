@@ -5,7 +5,7 @@ import {
   useConfirmModal,
 } from '@affine/component';
 import { AudioPlayer } from '@affine/component/ui/audio-player';
-import { useEnableAI } from '@affine/core/components/hooks/affine/use-enable-ai';
+import { useEnableOfficialAI } from '@affine/core/components/hooks/affine/use-enable-ai';
 import { useAsyncCallback } from '@affine/core/components/hooks/affine-async-hooks';
 import { useSeekTime } from '@affine/core/components/hooks/use-seek-time';
 import { CurrentServerScopeProvider } from '@affine/core/components/providers/current-server-scope';
@@ -75,7 +75,7 @@ const AttachmentAudioPlayer = ({ block }: { block: AudioAttachmentBlock }) => {
 
   const t = useI18n();
 
-  const enableAi = useEnableAI();
+  const enableAi = useEnableOfficialAI();
 
   const globalDialogService = useService(GlobalDialogService);
 

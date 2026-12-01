@@ -233,6 +233,7 @@ const reviewImageGroup: AIItemGroupConfig = {
       name: 'Explain this image',
       icon: PenIcon(),
       testId: 'action-explain-image',
+      requiresOfficialAI: true,
       showWhen: imageOnlyShowWhen,
       handler: actionToHandler(
         'explainImage',
@@ -321,6 +322,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Generate an image',
       icon: ImageIcon(),
       testId: 'action-generate-image',
+      requiresOfficialAI: true,
       showWhen: notAllAIChatBlockShowWhen,
       handler: actionToHandler(
         'createImage',
@@ -396,6 +398,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Expand from this mind map node',
       icon: MindmapNodeIcon(),
       testId: 'action-expand-mindmap-node',
+      requiresOfficialAI: true,
       showWhen: mindmapChildShowWhen,
       handler: actionToHandler(
         'expandMindmap',
@@ -422,6 +425,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Brainstorm ideas with mind map',
       icon: MindmapIcon(),
       testId: 'action-brainstorm-mindmap',
+      requiresOfficialAI: true,
       showWhen: noteBlockOrTextShowWhen,
       handler: actionToHandler('brainstormMindmap', AIMindMapIconWithAnimation),
     },
@@ -429,6 +433,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Regenerate mind map',
       icon: MindmapIcon(),
       testId: 'action-regenerate-mindmap',
+      requiresOfficialAI: true,
       showWhen: mindmapRootShowWhen,
       handler: actionToHandler(
         'brainstormMindmap',
@@ -442,6 +447,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Generate presentation',
       icon: PresentationIcon(),
       testId: 'action-generate-presentation',
+      requiresOfficialAI: true,
       showWhen: noteBlockOrTextShowWhen,
       handler: actionToHandler('createSlides', AIPresentationIconWithAnimation),
       beta: true,
@@ -450,6 +456,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Make it real',
       icon: MakeItRealIcon({ width: '20px', height: '20px' }),
       testId: 'action-make-it-real',
+      requiresOfficialAI: true,
       beta: true,
       showWhen: notAllAIChatBlockShowWhen,
       handler: actionToHandler(
@@ -532,6 +539,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'AI image filter',
       icon: PenIcon(),
       testId: 'action-ai-image-filter',
+      requiresOfficialAI: true,
       showWhen: imageOnlyShowWhen,
       subItem: imageFilterSubItem,
       subItemOffset: [12, -4],
@@ -541,6 +549,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Image processing',
       icon: ImageIcon(),
       testId: 'action-image-processing',
+      requiresOfficialAI: true,
       showWhen: imageOnlyShowWhen,
       subItem: imageProcessingSubItem,
       subItemOffset: [12, -6],
@@ -550,6 +559,7 @@ const generateFromTextGroup: AIItemGroupConfig = {
       name: 'Generate a caption',
       icon: PenIcon(),
       testId: 'action-generate-caption',
+      requiresOfficialAI: true,
       showWhen: imageOnlyShowWhen,
       beta: true,
       handler: actionToHandler(

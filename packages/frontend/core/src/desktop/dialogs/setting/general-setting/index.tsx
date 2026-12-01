@@ -1,3 +1,4 @@
+import { AIIntelligenceSettings } from '@affine/core/components/settings/ai-intelligence';
 import { StorageSyncSettings } from '@affine/core/components/settings/storage-sync';
 import { UserFeatureService } from '@affine/core/modules/cloud/services/user-feature';
 import type { SettingTab } from '@affine/core/modules/dialogs/constant';
@@ -5,6 +6,7 @@ import { FeatureFlagService } from '@affine/core/modules/feature-flag';
 import { MeetingSettingsService } from '@affine/core/modules/media/services/meeting-settings';
 import { useI18n } from '@affine/i18n';
 import {
+  AiOutlineIcon,
   AppearanceIcon,
   CloudWorkspaceIcon,
   ExperimentIcon,
@@ -149,6 +151,12 @@ export const useGeneralSettingList = (): GeneralSettingList => {
         testId: 'storage-sync-panel-trigger',
       },
       {
+        key: 'ai-intelligence',
+        title: 'AI & Intelligence',
+        icon: <AiOutlineIcon />,
+        testId: 'ai-intelligence-panel-trigger',
+      },
+      {
         key: 'experimental-features',
         title: t['com.affine.settings.workspace.experimental-features'](),
         icon: <ExperimentIcon />,
@@ -184,6 +192,8 @@ export const GeneralSetting = ({
   switch (activeTab) {
     case 'shortcuts':
       return <Shortcuts />;
+    case 'ai-intelligence':
+      return <AIIntelligenceSettings />;
     case 'storage-sync':
       return <StorageSyncSettings />;
     case 'notifications':

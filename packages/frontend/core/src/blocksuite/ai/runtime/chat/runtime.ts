@@ -1,6 +1,6 @@
 import type { CopilotChatHistoryFragment } from '@affine/graphql';
 
-import type { AIRequestService } from '../request';
+import type { AIRequestRuntime } from '../request';
 import type { AIChatAction, AIChatSendOptions } from './actions';
 import type { AIChatSessionStrategy } from './session-strategy';
 import {
@@ -16,7 +16,7 @@ import {
 } from './state';
 
 type RuntimeOptions = {
-  request: AIRequestService;
+  request: AIRequestRuntime;
   scope: AIChatScope;
   strategy: AIChatSessionStrategy;
 };
@@ -34,6 +34,10 @@ export class AIChatRuntime {
 
   constructor(private readonly options: RuntimeOptions) {
     this.snapshot = this.createInitialSnapshot(options.scope);
+  }
+
+  get local() {
+    return this.options.request.local === true;
   }
 
   getSnapshot = () => this.snapshot;

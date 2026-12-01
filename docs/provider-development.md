@@ -22,3 +22,13 @@ Existing saved sessions determine the initial provider on upgrade. The old cloud
 The provider switch keeps workspace storage IDs and cached account metadata. A suspended workspace can use its downloaded data. Documents or attachments that are only on the server need a connection to that server. Switch back to resume sync. A provider switch does not move or upload any existing workspace.
 
 The 11 provider unit tests passed. Standalone assertions covered provider selection and legacy migration. A loopback HTTP test confirmed that the disabled HTTP and EventSource transports reject before connecting and that the enabled HTTP path reaches its configured endpoint. The changed TypeScript files passed formatting, syntax and targeted lint checks. The targeted lint omitted type-aware rules and SonarJS. App-level verification is pending, including opening an existing remote workspace in Local Only, switching back with unsynced edits, and authenticating and syncing against live personal and official servers.
+
+## AI & Intelligence
+
+The provider choice is separate from storage. Fresh standalone clients start with AI disabled. An explicit legacy AI opt-in carries over. AFFiNE AI uses the existing Copilot client and requires a connected workspace server that provides Copilot. Existing upstream account, plan and workspace permissions still apply.
+
+Ollama, LM Studio and custom OpenAI-compatible endpoints use their `/v1` API directly. Enter a model ID manually or select one returned by Test connection. Ollama and LM Studio presets point to loopback. On another device, enter an address reachable from that device. When the app and model server use different origins, the server must accept the app's origin for browser requests. A remote API key requires HTTPS. Optional keys and local chat history live in memory for the current app session. Saving another provider or model cancels in-flight local requests.
+
+The direct integration supports text chat, text selection actions, summarization, rewriting, translation, text generation and code explanations. Image actions, structured slide and mind-map generation, delegated editor access, workspace search, attachments and external tools use the upstream Copilot path. The direct model receives prompts and explicitly supplied text. HTTP failures and invalid model responses stay with the selected provider.
+
+Verification covered the full monorepo type check, production web build, selected upstream chat and request suites, and 16 provider tests covering URL rules, credential handling, streamed and JSON responses, history and failure isolation. Live Ollama and LM Studio installations, licensed upstream Copilot, and native platform builds have yet to be verified.

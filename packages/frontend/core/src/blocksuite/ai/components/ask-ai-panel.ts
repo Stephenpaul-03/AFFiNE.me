@@ -10,6 +10,7 @@ import { css, html, LitElement, unsafeCSS } from 'lit';
 import { property } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
+import { usesLocalAIRequest } from '../runtime/request/provider';
 import type { AIItemGroupConfig } from './ai-item/types';
 
 export class AskAIPanel extends WithDisposable(LitElement) {
@@ -60,7 +61,7 @@ export class AskAIPanel extends WithDisposable(LitElement) {
       .map(group => ({
         ...group,
         items: group.items.filter(item =>
-          item.showWhen
+          (!item.requiresOfficialAI || !usesLocalAIRequest()) && item.showWhen
             ? item.showWhen(
                 this.host.command.chain(),
                 this._isEdgelessMode ? 'edgeless' : 'page',

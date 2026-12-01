@@ -2,7 +2,7 @@ import { toggleGeneralAIOnboarding } from '@affine/core/components/affine/ai-onb
 import type { AuthAccountInfo, AuthService } from '@affine/core/modules/cloud';
 import type { GlobalDialogService } from '@affine/core/modules/dialogs';
 
-import type { AIRequestService } from '../runtime/request';
+import type { AIRequestRuntime } from '../runtime/request';
 import { setAIRequestService } from '../runtime/request';
 import { AIAppEvents } from './ai-app-events';
 import { AIProvider } from './ai-provider';
@@ -19,11 +19,18 @@ function toAIUserInfo(account: AuthAccountInfo | null) {
 }
 
 export function setupAIProvider(
-  requestService: AIRequestService,
+  requestService: AIRequestRuntime,
   globalDialogService: GlobalDialogService,
   authService: AuthService
 ) {
   setAIRequestService(requestService);
+  if (requestService.local) {
+    AIAppEvents.userInfo.next(null);
+    AIProvider.provide('userInfo', () => null);
+    AIProvider.provide('photoEngine', { searchImages: async () => [] });
+    AIProvider.provide('onboarding', () => {});
+    return () => setAIRequestService(null);
+  }
 
   AIProvider.provide('userInfo', () => {
     return toAIUserInfo(authService.session.account$.value);
