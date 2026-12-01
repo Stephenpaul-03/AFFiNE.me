@@ -1,0 +1,14 @@
+# AFFiNE.me provider development baseline
+
+The feature branch starts at `d1ef1d822bec5a3112a0fb2ad086593ffdb027d5`. Its common upstream point for this audit is `8cef09e1`. The fork adds About branding, a cloud visibility flag and an optional redesigned sidebar. The visibility flag gates some sign-in and cloud UI but leaves server discovery, account revalidation and synchronization intact.
+
+- Storage and sync use the upstream server registry, per-server authentication scopes and workspace flavour providers. Workspace IDs and storage flavour names must be preserved, including the historical `affine-cloud` cache key. Local-only access to a remote workspace can only include previously downloaded content.
+- AI uses the BlockSuite action and chat UI, a request service, and an upstream Copilot client. The Copilot client depends on remote sessions and workspace capabilities. The request service is the boundary to evaluate for direct local model requests. Electron already has protected BYOK storage.
+- Telemetry and crash reporting initialize separately. They require their own audit alongside sync workers, account refresh, updater traffic and public assets.
+- The upstream CI includes lint, type checking, web tests, and separate native build and test jobs. The repository pins Node 22.23.4 and Yarn 4.18.0. Its root client reports upstream version 0.27.5.
+
+## Initial verification
+
+- The fork diff passed `git diff --check`. All 35 TypeScript files in the fork diff parsed without syntax diagnostics. This check does not resolve dependencies or validate types.
+- The clean checkout passed the resolution stage of `yarn install --immutable`. The dependency fetch and link stages were still in progress when these baseline results were recorded.
+- Baseline build, type check, lint, and runtime results are pending a successful dependency install. No pull-request workflow runs were returned for the baseline commit.
