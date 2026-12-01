@@ -4,11 +4,11 @@ import { Observable, switchMap } from 'rxjs';
 
 import { Server } from '../entities/server';
 import { ServerStarted } from '../events/server-started';
-import type { StorageProviderService } from './storage-provider';
 import { personalServerUrl } from '../storage-provider';
 import type { ServerConfigStore } from '../stores/server-config';
 import type { ServerListStore } from '../stores/server-list';
 import type { ServerConfig, ServerMetadata } from '../types';
+import type { StorageProviderService } from './storage-provider';
 
 export class ServersService extends Service {
   constructor(

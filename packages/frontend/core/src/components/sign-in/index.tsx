@@ -5,8 +5,8 @@ import {
   ServersService,
   StorageProviderService,
 } from '@affine/core/modules/cloud';
-import { storageProviderServerId } from '@affine/core/modules/cloud/storage-provider';
 import type { AuthSessionStatus } from '@affine/core/modules/cloud/entities/session';
+import { storageProviderServerId } from '@affine/core/modules/cloud/storage-provider';
 import { FrameworkScope, useLiveData, useService } from '@toeverything/infra';
 import { useState } from 'react';
 
