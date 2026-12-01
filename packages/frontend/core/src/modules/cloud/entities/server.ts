@@ -14,6 +14,7 @@ import { ServerScope } from '../scopes/server';
 import { AuthService } from '../services/auth';
 import { FetchService } from '../services/fetch';
 import { GraphQLService } from '../services/graphql';
+import type { StorageProviderService } from '../services/storage-provider';
 import { ServerConfigStore } from '../stores/server-config';
 import type { ServerListStore } from '../stores/server-list';
 import type { ServerConfig, ServerMetadata } from '../types';
@@ -40,7 +41,14 @@ export class Server extends Entity<{
   }
   readonly serverMetadata = this.props.serverMetadata;
 
-  constructor(private readonly serverListStore: ServerListStore) {
+  get storageEnabled() {
+    return this.storageProvider.allows(this.serverMetadata);
+  }
+
+  constructor(
+    private readonly serverListStore: ServerListStore,
+    private readonly storageProvider: StorageProviderService
+  ) {
     super();
   }
 
@@ -71,6 +79,7 @@ export class Server extends Entity<{
 
   readonly revalidateConfig = effect(
     exhaustMap(() => {
+      if (!this.storageEnabled) return [];
       return fromPromise(signal =>
         this.serverConfigStore.fetchServerConfig(this.baseUrl, signal)
       ).pipe(
@@ -99,6 +108,7 @@ export class Server extends Entity<{
   );
 
   async waitForConfigRevalidation(signal?: AbortSignal) {
+    if (!this.storageEnabled) return;
     try {
       this.revalidateConfig();
       await this.isConfigRevalidating$.waitFor(

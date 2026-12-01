@@ -246,15 +246,17 @@ const CloudWorkSpaceList = ({
 
   return (
     <>
-      <WorkspaceServerInfo
-        server={server.id}
-        name={serverName}
-        account={account}
-        accountStatus={accountStatus}
-        onDeleteServer={handleDeleteServer}
-        onSignOut={handleSignOut}
-      />
-      {accountStatus === 'unauthenticated' ? (
+      {server.storageEnabled && (
+        <WorkspaceServerInfo
+          server={server.id}
+          name={serverName}
+          account={account}
+          accountStatus={accountStatus}
+          onDeleteServer={handleDeleteServer}
+          onSignOut={handleSignOut}
+        />
+      )}
+      {server.storageEnabled && accountStatus === 'unauthenticated' ? (
         hideCloudSurfaces ? null : (
           <CloudSignIn onClick={handleSignIn} />
         )
@@ -301,12 +303,17 @@ export const SelectorMenu = ({ onClose }: { onClose?: () => void }) => {
   );
   const servers = useLiveData(serversService.servers$);
   const affineCloudServer = useMemo(
-    () => servers.find(s => s.id === 'affine-cloud') as Server,
+    () => servers.find(s => s.id === 'affine-cloud'),
     [servers]
   );
   const selfhostServers = useMemo(
-    () => servers.filter(s => s.id !== 'affine-cloud'),
-    [servers]
+    () =>
+      servers.filter(
+        s =>
+          s.id !== 'affine-cloud' &&
+          (s.storageEnabled || workspaces.some(w => w.flavour === s.id))
+      ),
+    [servers, workspaces]
   );
 
   const cloudWorkspaces = useMemo(
@@ -353,6 +360,13 @@ export const SelectorMenu = ({ onClose }: { onClose?: () => void }) => {
     [currentWorkspaceFlavour, currentWorkspaceId, jumpToPage, onClose, servers]
   );
 
+  const officialWorkspaces = cloudWorkspaces.filter(
+    workspace => workspace.flavour === affineCloudServer?.id
+  );
+  const showOfficialServer =
+    !!affineCloudServer &&
+    (affineCloudServer.storageEnabled || officialWorkspaces.length > 0);
+
   return (
     <div className={styles.root}>
       <header className={styles.head}>
@@ -365,21 +379,22 @@ export const SelectorMenu = ({ onClose }: { onClose?: () => void }) => {
       <div className={styles.divider} />
       <main className={styles.body}>
         {/* 1. affine-cloud  */}
-        <FrameworkScope
-          key={affineCloudServer.id}
-          scope={affineCloudServer.scope}
-        >
-          <CloudWorkSpaceList
-            server={affineCloudServer}
-            workspaces={cloudWorkspaces.filter(
-              ({ flavour }) => flavour === affineCloudServer.id
-            )}
-            onClickWorkspace={handleClickWorkspace}
-          />
-        </FrameworkScope>
-        {(localWorkspaces.length > 0 || selfhostServers.length > 0) && (
-          <Divider size="thinner" />
+        {showOfficialServer && (
+          <FrameworkScope
+            key={affineCloudServer.id}
+            scope={affineCloudServer.scope}
+          >
+            <CloudWorkSpaceList
+              server={affineCloudServer}
+              workspaces={officialWorkspaces}
+              onClickWorkspace={handleClickWorkspace}
+            />
+          </FrameworkScope>
         )}
+        {showOfficialServer &&
+          (localWorkspaces.length > 0 || selfhostServers.length > 0) && (
+            <Divider size="thinner" />
+          )}
         <LocalWorkspaces
           workspaces={localWorkspaces}
           onClickWorkspace={handleClickWorkspace}

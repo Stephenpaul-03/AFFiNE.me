@@ -132,6 +132,8 @@ const useSyncEngineSyncProgress = (meta: WorkspaceMetadata) => {
     } else {
       content = 'Saved locally';
     }
+  } else if (server && !server.storageEnabled) {
+    content = 'Synchronization is off for this workspace.';
   } else if (!isOnline) {
     content = 'Disconnected, please check your network connection';
   } else if (engineState.syncRetrying && engineState.syncErrorMessage) {
@@ -162,7 +164,7 @@ const useSyncEngineSyncProgress = (meta: WorkspaceMetadata) => {
     message: content,
     icon:
       workspace.flavour !== 'local' ? (
-        !isOnline ? (
+        !isOnline || !server?.storageEnabled ? (
           <OfflineStatus />
         ) : (
           <CloudWorkspaceSyncStatus />
@@ -173,6 +175,7 @@ const useSyncEngineSyncProgress = (meta: WorkspaceMetadata) => {
     progress,
     active:
       workspace.flavour !== 'local' &&
+      !!server?.storageEnabled &&
       ((syncing && progress !== undefined) || engineState.syncRetrying), // active if syncing or retrying,
   };
 };

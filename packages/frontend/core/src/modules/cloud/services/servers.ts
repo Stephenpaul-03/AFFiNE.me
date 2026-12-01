@@ -1,10 +1,11 @@
-import { Unreachable } from '@affine/env/constant';
 import { LiveData, ObjectPool, Service } from '@toeverything/infra';
 import { nanoid } from 'nanoid';
 import { Observable, switchMap } from 'rxjs';
 
 import { Server } from '../entities/server';
 import { ServerStarted } from '../events/server-started';
+import type { StorageProviderService } from './storage-provider';
+import { personalServerUrl } from '../storage-provider';
 import type { ServerConfigStore } from '../stores/server-config';
 import type { ServerListStore } from '../stores/server-list';
 import type { ServerConfig, ServerMetadata } from '../types';
@@ -12,7 +13,8 @@ import type { ServerConfig, ServerMetadata } from '../types';
 export class ServersService extends Service {
   constructor(
     private readonly serverListStore: ServerListStore,
-    private readonly serverConfigStore: ServerConfigStore
+    private readonly serverConfigStore: ServerConfigStore,
+    private readonly storageProvider: StorageProviderService
   ) {
     super();
   }
@@ -28,8 +30,10 @@ export class ServersService extends Service {
           const server = this.framework.createEntity(Server, {
             serverMetadata: metadata,
           });
-          server.revalidateConfig();
-          server.scope.eventBus.emit(ServerStarted, server);
+          if (server.storageEnabled) {
+            server.revalidateConfig();
+            server.scope.eventBus.emit(ServerStarted, server);
+          }
           const ref = this.serverPool.put(metadata.id, server);
           return ref;
         });
@@ -84,8 +88,27 @@ export class ServersService extends Service {
     this.serverListStore.removeServer(id);
   }
 
-  async addServerByBaseUrl(baseUrl: string) {
-    const config = await this.serverConfigStore.fetchServerConfig(baseUrl);
+  async testPersonalServer(address: string) {
+    const baseUrl = personalServerUrl(address);
+    return await this.serverConfigStore.fetchServerConfig(
+      baseUrl,
+      AbortSignal.timeout(15_000),
+      true
+    );
+  }
+
+  async selectPersonalServer(address: string) {
+    const baseUrl = personalServerUrl(address);
+    const config = await this.testPersonalServer(baseUrl);
+    const server = this.getServerByBaseUrl(baseUrl);
+    const serverId = server?.id ?? this.addTestedServer(baseUrl, config);
+    this.storageProvider.select({ kind: 'personal', serverId });
+  }
+
+  private addTestedServer(
+    baseUrl: string,
+    config: Awaited<ReturnType<ServerConfigStore['fetchServerConfig']>>
+  ) {
     const id = nanoid();
     this.serverListStore.addServer(
       { id, baseUrl },
@@ -99,23 +122,10 @@ export class ServersService extends Service {
         version: config.version,
       }
     );
+    return id;
   }
 
   getServerByBaseUrl(baseUrl: string) {
     return this.servers$.value.find(s => s.baseUrl === baseUrl);
-  }
-
-  async addOrGetServerByBaseUrl(baseUrl: string) {
-    const server = this.getServerByBaseUrl(baseUrl);
-    if (server) {
-      return server;
-    } else {
-      await this.addServerByBaseUrl(baseUrl);
-      const server = this.getServerByBaseUrl(baseUrl);
-      if (!server) {
-        throw new Unreachable();
-      }
-      return server;
-    }
   }
 }

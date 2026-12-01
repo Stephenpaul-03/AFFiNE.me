@@ -34,6 +34,7 @@ export class WorkspacePermission extends Entity {
   ) {
     super();
     if (
+      this.store.remoteAccessEnabled &&
       this.workspaceService.workspace.flavour !== 'local' &&
       !this.workspaceService.workspace.openOptions.isSharedMode
     ) {
@@ -48,6 +49,12 @@ export class WorkspacePermission extends Entity {
 
   revalidate = effect(
     exhaustMapWithTrailing(() => {
+      if (
+        !this.store.remoteAccessEnabled &&
+        this.workspaceService.workspace.flavour !== 'local'
+      ) {
+        return [];
+      }
       return fromPromise(async signal => {
         if (
           this.workspaceService.workspace.flavour !== 'local' &&

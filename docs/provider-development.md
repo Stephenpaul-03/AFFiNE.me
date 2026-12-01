@@ -12,3 +12,13 @@ The feature branch starts at `d1ef1d822bec5a3112a0fb2ad086593ffdb027d5`. Its com
 - The fork diff passed `git diff --check`. All 35 TypeScript files in the fork diff parsed without syntax diagnostics. This check does not resolve dependencies or validate types.
 - The clean checkout passed the resolution stage of `yarn install --immutable`. The dependency fetch and link stages were still in progress when these baseline results were recorded.
 - Baseline build, type check, lint, and runtime results are pending a successful dependency install. No pull-request workflow runs were returned for the baseline commit.
+
+## Storage & Sync
+
+Storage & Sync is in desktop and mobile Settings. Choose the active provider and apply the change. AFFiNE.me reloads to recreate its sync workers. Personal Server tests the upstream server configuration over HTTP or HTTPS before switching. It requires a compatible AFFiNE server (currently 0.27.0 or newer). An existing server address keeps its registry ID. Sign in after switching to synchronize workspaces.
+
+Existing saved sessions determine the initial provider on upgrade. The old cloud visibility preference takes precedence during migration. The same-origin self-hosted web distribution retains its server default. A fresh standalone client defaults to Local Only.
+
+The provider switch keeps workspace storage IDs and cached account metadata. A suspended workspace can use its downloaded data. Documents or attachments that are only on the server need a connection to that server. Switch back to resume sync. A provider switch does not move or upload any existing workspace.
+
+Verified the provider URL validation, selection and legacy migration with standalone assertions, and parsed and formatted the changed TypeScript files. App-level verification is pending, including opening an existing remote workspace in Local Only, switching back with unsynced edits, and authenticating and syncing against live personal and official servers.

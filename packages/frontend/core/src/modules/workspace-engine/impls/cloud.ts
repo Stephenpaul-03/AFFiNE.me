@@ -266,6 +266,16 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
             return null; // no cloud workspace if no account
           }
 
+          if (!this.server.storageEnabled) {
+            return {
+              accountId,
+              workspaces:
+                this.globalState.get<WorkspaceMetadata[]>(
+                  getCloudWorkspaceCacheKey(this.server.id) + accountId
+                ) ?? [],
+            };
+          }
+
           const { workspaces } = await this.graphqlService.gql({
             query: getWorkspacesQuery,
             context: {
@@ -349,20 +359,23 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
     await docStorage.connection.waitForConnected();
     // download root doc
     const localData = (await docStorage.getDoc(id))?.bin;
-    const cloudData = (await cloudStorage.getDoc(id))?.bin;
+    const cloudData = this.server.storageEnabled
+      ? (await cloudStorage.getDoc(id))?.bin
+      : undefined;
 
     const isEmpty = isEmptyUpdate(localData) && isEmptyUpdate(cloudData);
 
     docStorage.connection.disconnect();
 
-    const info = await this.getWorkspaceInfo(id, signal);
-
-    const isOwner = info.workspace.permissions.Workspace_Delete;
+    const info = this.server.storageEnabled
+      ? await this.getWorkspaceInfo(id, signal)
+      : undefined;
+    const isOwner = !!info?.workspace.permissions.Workspace_Delete;
     const isAdmin =
-      !isOwner && info.workspace.permissions.Workspace_Settings_Update;
+      !isOwner && !!info?.workspace.permissions.Workspace_Settings_Update;
 
     if (!cloudData && !localData) {
-      return { isOwner, isAdmin, isTeam: info.workspace.team, isEmpty };
+      return { isOwner, isAdmin, isTeam: !!info?.workspace.team, isEmpty };
     }
 
     const client = getWorkspaceProfileWorker();
@@ -377,7 +390,7 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
       avatar: result.avatar,
       isOwner,
       isAdmin,
-      isTeam: info.workspace.team,
+      isTeam: !!info?.workspace.team,
       isEmpty,
     };
   }
@@ -408,6 +421,7 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
       });
     }
 
+    if (!this.server.storageEnabled) return null;
     const sourceSession = this.openWorkspaceBlobSource(id, source);
     try {
       return await sourceSession.get(blob);
@@ -417,6 +431,9 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
   }
 
   openWorkspaceBlobSource(id: string, source: BlobSource) {
+    if (!this.server.storageEnabled) {
+      return { get: async () => null, close: async () => {} };
+    }
     const cloudStorage = new CloudBlobStorage({
       id,
       serverBaseUrl: this.server.serverMetadata.baseUrl,
@@ -456,6 +473,7 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
   }
 
   async listManageableBlobs(id: string): Promise<ListedBlobRecord[]> {
+    if (!this.server.storageEnabled) return [];
     const cloudStorage = new CloudBlobStorage({
       id,
       serverBaseUrl: this.server.serverMetadata.baseUrl,
@@ -468,6 +486,9 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
     blob: string,
     permanent: boolean
   ): Promise<void> {
+    if (!this.server.storageEnabled) {
+      throw new Error('Enable synchronization to manage remote attachments.');
+    }
     const cloudStorage = new CloudBlobStorage({
       id,
       serverBaseUrl: this.server.serverMetadata.baseUrl,
@@ -501,7 +522,9 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
   }
 
   getEngineWorkerInitOptions(workspaceId: string): WorkerInitOptions {
-    assertSupportedServerVersion(this.server.config$.value.version);
+    if (this.server.storageEnabled) {
+      assertSupportedServerVersion(this.server.config$.value.version);
+    }
     return {
       local: {
         doc: {
@@ -560,50 +583,54 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
         },
       },
       remotes: {
-        [`cloud:${this.flavour}`]: {
-          doc: {
-            name: 'CloudDocStorage',
-            opts: {
-              type: 'workspace',
-              id: workspaceId,
-              serverBaseUrl: this.server.serverMetadata.baseUrl,
-              isSelfHosted:
-                this.server.config$.value.type ===
-                ServerDeploymentType.Selfhosted,
-            },
-          },
-          blob: {
-            name: 'CloudBlobStorage',
-            opts: {
-              id: workspaceId,
-              serverBaseUrl: this.server.serverMetadata.baseUrl,
-            },
-          },
-          awareness: {
-            name: 'CloudAwarenessStorage',
-            opts: {
-              type: 'workspace',
-              id: workspaceId,
-              serverBaseUrl: this.server.serverMetadata.baseUrl,
-              isSelfHosted:
-                this.server.config$.value.type ===
-                ServerDeploymentType.Selfhosted,
-            },
-          },
-          indexer: this.server.config$.value.features.includes(
-            ServerFeature.Indexer
-          )
-            ? {
-                name: 'CloudIndexerStorage',
-                opts: {
-                  flavour: this.flavour,
-                  type: 'workspace',
-                  id: workspaceId,
-                  serverBaseUrl: this.server.serverMetadata.baseUrl,
+        ...(this.server.storageEnabled
+          ? {
+              [`cloud:${this.flavour}`]: {
+                doc: {
+                  name: 'CloudDocStorage',
+                  opts: {
+                    type: 'workspace',
+                    id: workspaceId,
+                    serverBaseUrl: this.server.serverMetadata.baseUrl,
+                    isSelfHosted:
+                      this.server.config$.value.type ===
+                      ServerDeploymentType.Selfhosted,
+                  },
                 },
-              }
-            : undefined,
-        },
+                blob: {
+                  name: 'CloudBlobStorage',
+                  opts: {
+                    id: workspaceId,
+                    serverBaseUrl: this.server.serverMetadata.baseUrl,
+                  },
+                },
+                awareness: {
+                  name: 'CloudAwarenessStorage',
+                  opts: {
+                    type: 'workspace',
+                    id: workspaceId,
+                    serverBaseUrl: this.server.serverMetadata.baseUrl,
+                    isSelfHosted:
+                      this.server.config$.value.type ===
+                      ServerDeploymentType.Selfhosted,
+                  },
+                },
+                indexer: this.server.config$.value.features.includes(
+                  ServerFeature.Indexer
+                )
+                  ? {
+                      name: 'CloudIndexerStorage',
+                      opts: {
+                        flavour: this.flavour,
+                        type: 'workspace',
+                        id: workspaceId,
+                        serverBaseUrl: this.server.serverMetadata.baseUrl,
+                      },
+                    }
+                  : undefined,
+              },
+            }
+          : {}),
         v1: {
           doc: this.DocStorageV1Type
             ? {

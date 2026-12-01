@@ -8,6 +8,7 @@ import {
 } from '@affine/component/auth-components';
 import { useAsyncCallback } from '@affine/core/components/hooks/affine-async-hooks';
 import { ServersService } from '@affine/core/modules/cloud';
+import { personalServerUrl } from '@affine/core/modules/cloud/storage-provider';
 import { UserFriendlyError } from '@affine/error';
 import { Trans, useI18n } from '@affine/i18n';
 import { useService } from '@toeverything/infra';
@@ -23,11 +24,6 @@ import {
 import type { SignInState } from '.';
 import { Back } from './back';
 import * as styles from './style.css';
-
-function normalizeURL(url: string) {
-  const normalized = new URL(url).toString();
-  return normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
-}
 
 export const AddSelfhostedStep = ({
   state,
@@ -47,7 +43,7 @@ export const AddSelfhostedStep = ({
 
   const urlValid = useMemo(() => {
     try {
-      normalizeURL(baseURL);
+      personalServerUrl(baseURL);
       return true;
     } catch {
       return false;
@@ -66,14 +62,14 @@ export const AddSelfhostedStep = ({
   const onConnect = useAsyncCallback(async () => {
     setIsConnecting(true);
     try {
-      const server = await serversService.addOrGetServerByBaseUrl(
-        normalizeURL(baseURL)
+      const server = serversService.getServerByBaseUrl(
+        personalServerUrl(baseURL)
       );
-      changeState(prev => ({
-        ...prev,
-        step: 'signIn',
-        server,
-      }));
+      if (server?.storageEnabled) {
+        changeState(prev => ({ ...prev, step: 'signIn', server }));
+      } else {
+        await serversService.selectPersonalServer(baseURL);
+      }
     } catch (err) {
       console.error(err);
       const userFriendlyError = UserFriendlyError.fromAny(err);

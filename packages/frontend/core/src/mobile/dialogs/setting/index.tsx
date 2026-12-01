@@ -1,4 +1,5 @@
 import { notify } from '@affine/component';
+import { StorageSyncSettings } from '@affine/core/components/settings/storage-sync';
 import { AuthService } from '@affine/core/modules/cloud';
 import type {
   DialogComponentProps,
@@ -123,6 +124,7 @@ const MobileSetting = ({
       <PlansGroup />
       {status === 'authenticated' ? <DevicesGroup /> : null}
       <AppearanceGroup />
+      <StorageSyncSettings />
       <AboutGroup />
       <ExperimentalFeatureSetting />
       <SupportGroup />

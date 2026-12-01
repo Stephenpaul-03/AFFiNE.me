@@ -71,14 +71,16 @@ export const ServerSelector = ({
             onSelect={onChange}
             active={selectedId === 'local'}
           />
-          {servers.map(server => (
-            <ServerSelectorItem
-              key={server.id}
-              server={server}
-              onSelect={onChange}
-              active={selectedId === server.id}
-            />
-          ))}
+          {servers
+            .filter(server => server.storageEnabled)
+            .map(server => (
+              <ServerSelectorItem
+                key={server.id}
+                server={server}
+                onSelect={onChange}
+                active={selectedId === server.id}
+              />
+            ))}
         </ul>
       }
     >

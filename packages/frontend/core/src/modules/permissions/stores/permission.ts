@@ -14,6 +14,10 @@ export class WorkspacePermissionStore extends Store {
     super();
   }
 
+  get remoteAccessEnabled() {
+    return this.workspaceServerService.server?.storageEnabled === true;
+  }
+
   async fetchWorkspaceInfo(workspaceId: string, signal?: AbortSignal) {
     const { access } = await this.nbstoreService.realtime.request(
       'workspace.access.get',

@@ -54,6 +54,10 @@ export class AuthStore extends Store {
     super();
   }
 
+  get networkEnabled() {
+    return this.serverService.server.storageEnabled;
+  }
+
   watchCachedAuthSession() {
     return this.globalState.watch<AuthSessionInfo>(
       `${this.serverService.server.id}-auth`

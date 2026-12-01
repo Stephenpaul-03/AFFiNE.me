@@ -112,12 +112,20 @@ export class ServerConfigStore extends Store {
 
   async fetchServerConfig(
     serverBaseUrl: string,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    personalProbe = false
   ): Promise<ServerConfigType> {
     try {
       const gql = gqlFetcherFactory(
         `${serverBaseUrl}/graphql`,
-        globalThis.fetch
+        personalProbe
+          ? (input, init) =>
+              globalThis.fetch(input, {
+                ...init,
+                credentials: 'omit',
+                redirect: 'error',
+              })
+          : globalThis.fetch
       );
       const serverConfigData = await gql({
         query: serverConfigQuery,

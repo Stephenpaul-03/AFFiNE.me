@@ -6,6 +6,7 @@ export type SettingTab =
   | 'shortcuts'
   | 'notifications'
   | 'appearance'
+  | 'storage-sync'
   | 'about'
   | 'plans'
   | 'billing'

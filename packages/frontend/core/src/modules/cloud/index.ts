@@ -33,6 +33,7 @@ export { SelfhostGenerateLicenseService } from './services/selfhost-generate-lic
 export { SelfhostLicenseService } from './services/selfhost-license';
 export { ServerService } from './services/server';
 export { ServersService } from './services/servers';
+export { StorageProviderService } from './services/storage-provider';
 export { SubscriptionService } from './services/subscription';
 export { UserCopilotQuotaService } from './services/user-copilot-quota';
 export { UserFeatureService } from './services/user-feature';
@@ -85,6 +86,7 @@ import { SelfhostGenerateLicenseService } from './services/selfhost-generate-lic
 import { SelfhostLicenseService } from './services/selfhost-license';
 import { ServerService } from './services/server';
 import { ServersService } from './services/servers';
+import { StorageProviderService } from './services/storage-provider';
 import { SubscriptionService } from './services/subscription';
 import { UserCopilotQuotaService } from './services/user-copilot-quota';
 import { UserFeatureService } from './services/user-feature';
@@ -122,7 +124,12 @@ export function configureCloudModule(framework: Framework) {
   configureDefaultAuthProvider(framework);
 
   framework
-    .service(ServersService, [ServerListStore, ServerConfigStore])
+    .service(StorageProviderService, [GlobalStateService])
+    .service(ServersService, [
+      ServerListStore,
+      ServerConfigStore,
+      StorageProviderService,
+    ])
     .service(RealtimeService, [
       GlobalContextService,
       ServersService,
@@ -131,7 +138,7 @@ export function configureCloudModule(framework: Framework) {
     .service(DefaultServerService, [ServersService])
     .store(ServerListStore, [GlobalStateService])
     .store(ServerConfigStore)
-    .entity(Server, [ServerListStore])
+    .entity(Server, [ServerListStore, StorageProviderService])
     .scope(ServerScope)
     .service(ServerService, [ServerScope])
     .service(FetchService, [ServerService])

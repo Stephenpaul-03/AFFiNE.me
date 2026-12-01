@@ -73,8 +73,9 @@ export class AuthSession extends Entity {
   }
 
   revalidate = effect(
-    exhaustMapWithTrailing(() =>
-      fromPromise(() => this.getSession()).pipe(
+    exhaustMapWithTrailing(() => {
+      if (!this.store.networkEnabled) return [];
+      return fromPromise(() => this.getSession()).pipe(
         backoffRetry({
           count: Infinity,
         }),
@@ -89,11 +90,13 @@ export class AuthSession extends Entity {
         onComplete(() => {
           this.isRevalidating$.next(false);
         })
-      )
-    )
+      );
+    })
   );
 
   async revalidateOnce() {
+    if (!this.store.networkEnabled)
+      return this.store.getCachedAuthSession() ?? null;
     const sessionInfo = await this.getSession();
     if (!isEqual(this.store.getCachedAuthSession(), sessionInfo)) {
       this.store.setCachedAuthSession(sessionInfo);

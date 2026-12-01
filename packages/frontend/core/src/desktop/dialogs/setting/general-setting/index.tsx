@@ -1,3 +1,4 @@
+import { StorageSyncSettings } from '@affine/core/components/settings/storage-sync';
 import { UserFeatureService } from '@affine/core/modules/cloud/services/user-feature';
 import type { SettingTab } from '@affine/core/modules/dialogs/constant';
 import { FeatureFlagService } from '@affine/core/modules/feature-flag';
@@ -5,6 +6,7 @@ import { MeetingSettingsService } from '@affine/core/modules/media/services/meet
 import { useI18n } from '@affine/i18n';
 import {
   AppearanceIcon,
+  CloudWorkspaceIcon,
   ExperimentIcon,
   FolderIcon,
   InformationIcon,
@@ -141,6 +143,12 @@ export const useGeneralSettingList = (): GeneralSettingList => {
 
     settings.push(
       {
+        key: 'storage-sync',
+        title: 'Storage & Sync',
+        icon: <CloudWorkspaceIcon />,
+        testId: 'storage-sync-panel-trigger',
+      },
+      {
         key: 'experimental-features',
         title: t['com.affine.settings.workspace.experimental-features'](),
         icon: <ExperimentIcon />,
@@ -176,6 +184,8 @@ export const GeneralSetting = ({
   switch (activeTab) {
     case 'shortcuts':
       return <Shortcuts />;
+    case 'storage-sync':
+      return <StorageSyncSettings />;
     case 'notifications':
       return <NotificationSettings />;
     case 'editor':
