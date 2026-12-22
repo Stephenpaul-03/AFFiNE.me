@@ -1,3 +1,4 @@
+import { localPreviewDocument } from '@blocksuite/affine-shared/utils';
 import { scrollbarStyle } from '@blocksuite/affine-shared/styles';
 import { unsafeCSSVarV2 } from '@blocksuite/affine-shared/theme';
 import { SignalWatcher } from '@blocksuite/global/lit';
@@ -138,8 +139,8 @@ export class AdapterPanelBody extends SignalWatcher(LitElement) {
         this.isHtmlPreview
           ? html`<iframe
               class="html-preview-container"
-              .srcdoc=${this.htmlContent}
-              sandbox="allow-same-origin"
+              .srcdoc=${localPreviewDocument(this.htmlContent ?? '')}
+              sandbox=""
             ></iframe>`
           : html`<div class="html-panel-content">${this.htmlContent}</div>`
       }

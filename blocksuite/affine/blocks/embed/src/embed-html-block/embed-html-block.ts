@@ -1,3 +1,4 @@
+import { localPreviewDocument } from '@blocksuite/affine-shared/utils';
 import type { EmbedHtmlModel, EmbedHtmlStyles } from '@blocksuite/affine-model';
 import { BlockSelection } from '@blocksuite/std';
 import { html } from 'lit';
@@ -81,7 +82,7 @@ export class EmbedHtmlBlockComponent extends EmbedBlockComponent<EmbedHtmlModel>
                   class="embed-html-block-iframe"
                   sandbox="allow-scripts"
                   scrolling="no"
-                  .srcdoc=${htmlSrc}
+                  .srcdoc=${localPreviewDocument(htmlSrc ?? '')}
                   loading="lazy"
                 ></iframe>
                 <embed-html-fullscreen-toolbar

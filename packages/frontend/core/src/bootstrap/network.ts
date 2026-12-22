@@ -4,6 +4,10 @@ const blocked =
 
 function describe(url: URL) {
   const path = url.pathname;
+  if (path.endsWith('/link-preview'))
+    return 'Ask your server to fetch a link preview';
+  if (path.endsWith('/image-proxy'))
+    return 'Ask your server to download an image';
   if (path.endsWith('/models')) return 'List available AI models';
   if (path.endsWith('/chat/completions'))
     return 'Send chat messages to a model';
@@ -92,7 +96,8 @@ window.fetch = async (input, init) => {
 function checkSync(value: string | URL, purpose: string) {
   const url = new URL(value, location.href);
   if (
-    url.origin === location.origin ||
+    (url.origin === location.origin &&
+      !/^\/(api|graphql|socket\.io)(\/|$)/.test(url.pathname)) ||
     ['blob:', 'data:'].includes(url.protocol)
   )
     return;

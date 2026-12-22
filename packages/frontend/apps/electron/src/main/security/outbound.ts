@@ -6,6 +6,10 @@ let waiting = 0;
 
 function purpose(url: URL, resource: string) {
   const path = url.pathname;
+  if (path.endsWith('/link-preview'))
+    return 'Ask your server to fetch a link preview';
+  if (path.endsWith('/image-proxy'))
+    return 'Ask your server to download an image';
   if (resource === 'webSocket' || path.includes('/socket.io/'))
     return 'Open a real-time connection for sync';
   if (path.endsWith('/chat/completions'))

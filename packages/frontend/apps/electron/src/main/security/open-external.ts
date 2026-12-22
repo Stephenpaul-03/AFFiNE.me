@@ -1,4 +1,4 @@
-import { shell } from 'electron';
+import { BrowserWindow, dialog, shell } from 'electron';
 
 const DEFAULT_ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
@@ -42,7 +42,23 @@ export const openExternalSafely = async (
   }
 
   try {
-    await shell.openExternal(rawUrl);
+    const destination = new URL(rawUrl);
+    const owner = BrowserWindow.getFocusedWindow();
+    if (!owner || destination.username || destination.password) return;
+    const result = await dialog.showMessageBox(owner, {
+      type: 'question',
+      title: 'External link',
+      message: 'Open this link in another application?',
+      detail:
+        destination.origin === 'null'
+          ? destination.protocol
+          : destination.origin,
+      buttons: ['Deny', 'Allow'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (result.response === 1 && !owner.isDestroyed())
+      await shell.openExternal(rawUrl);
   } catch (error) {
     console.error('[security] Failed to open external URL:', rawUrl, error);
   }
