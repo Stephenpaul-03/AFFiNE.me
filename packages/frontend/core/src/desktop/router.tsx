@@ -1,4 +1,3 @@
-import { wrapCreateBrowserRouterV6 } from '@sentry/react';
 import { useEffect, useState } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import {
@@ -103,9 +102,7 @@ export const topLevelRoutes = [
       {
         path: '/try-cloud',
         loader: () => {
-          return redirect(
-            `/sign-in?redirect_uri=${encodeURIComponent('/?initCloud=true')}`
-          );
+          return redirect('/');
         },
       },
       {
@@ -191,12 +188,7 @@ export const topLevelRoutes = [
   },
 ] satisfies [RouteObject, ...RouteObject[]];
 
-const createBrowserRouter = wrapCreateBrowserRouterV6(
-  reactRouterCreateBrowserRouter
-);
-export const router = (
-  window.SENTRY_RELEASE ? createBrowserRouter : reactRouterCreateBrowserRouter
-)(topLevelRoutes, {
+export const router = reactRouterCreateBrowserRouter(topLevelRoutes, {
   basename: environment.subPath,
   future: {
     v7_normalizeFormMethod: true,

@@ -99,7 +99,7 @@ export const tracker = {
   },
 
   opt_in_tracking() {
-    trackerState.enabled = true;
+    trackerState.enabled = false;
   },
 
   has_opted_in_tracking() {

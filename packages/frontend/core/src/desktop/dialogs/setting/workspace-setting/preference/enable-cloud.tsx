@@ -48,7 +48,7 @@ export const EnableCloudPanel = ({
       name={t['Workspace saved locally']({
         name: name ?? UNTITLED_WORKSPACE_NAME,
       })}
-      desc={t['Enable cloud hint']()}
+      desc="Synchronize this workspace with your personal server."
       spreadCol={false}
       style={{
         padding: '10px',
@@ -62,7 +62,7 @@ export const EnableCloudPanel = ({
         onClick={confirmEnableCloudAndClose}
         style={{ marginTop: '12px' }}
       >
-        {t['Enable AFFiNE Cloud']()}
+        Enable Personal Server sync
       </Button>
     </SettingRow>
   );

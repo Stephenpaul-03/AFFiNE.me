@@ -309,8 +309,8 @@ export const AFFINE_FLAGS = {
       'com.affine.settings.workspace.experimental-features.hide-cloud-surfaces.name',
     description:
       'com.affine.settings.workspace.experimental-features.hide-cloud-surfaces.description',
-    configurable: true,
-    defaultState: false,
+    configurable: false,
+    defaultState: true,
   },
   affine_me_sidebar_layout: {
     category: 'affine',

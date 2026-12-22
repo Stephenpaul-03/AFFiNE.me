@@ -1,7 +1,6 @@
 export const modelEndpoints = {
   ollama: 'http://localhost:11434/v1',
   'lm-studio': 'http://localhost:1234/v1',
-  custom: '',
 };
 
 export type LocalAIProvider = keyof typeof modelEndpoints;

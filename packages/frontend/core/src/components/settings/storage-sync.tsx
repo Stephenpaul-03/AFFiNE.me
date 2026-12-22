@@ -94,11 +94,7 @@ export function StorageSyncSettings() {
             disabled={busy}
             onChange={event => {
               const value = event.currentTarget.value;
-              if (
-                value === 'local' ||
-                value === 'personal' ||
-                value === 'affine-cloud'
-              ) {
+              if (value === 'local' || value === 'personal') {
                 setKind(value);
                 setMessage('');
               }
@@ -106,7 +102,6 @@ export function StorageSyncSettings() {
           >
             <option value="local">Local Only</option>
             <option value="personal">Personal Server</option>
-            <option value="affine-cloud">AFFiNE Cloud</option>
           </select>
         </SettingRow>
         {kind === 'personal' && (

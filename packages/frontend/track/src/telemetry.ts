@@ -1,5 +1,3 @@
-import { DebugLogger } from '@affine/debug';
-
 export type TelemetryEvent = {
   schemaVersion: 1;
   eventName: string;
@@ -53,103 +51,26 @@ type TelemetryContextUpdateOptions = {
   replaceUserProperties?: boolean;
 };
 
-const logger = new DebugLogger('telemetry');
-const pendingEvents: TelemetryEvent[] = [];
-const PENDING_LIMIT = 500;
-
-const defaultChannel =
-  BUILD_CONFIG.appBuildType === 'beta' ||
-  BUILD_CONFIG.appBuildType === 'internal' ||
-  BUILD_CONFIG.appBuildType === 'canary' ||
-  BUILD_CONFIG.appBuildType === 'stable'
-    ? BUILD_CONFIG.appBuildType
-    : 'stable';
-
-let context: TelemetryContext = {
-  isAuthed: false,
-  isSelfHosted: false,
-  channel: defaultChannel,
-  officialEndpoint: '',
-  userProperties: {},
-};
-
-let transport: TelemetryTransport | null = null;
-
-export function setTelemetryTransport(next: TelemetryTransport | null) {
-  transport = next;
-  if (!transport) {
-    return;
-  }
-
-  applyTransportContext(context);
-  flushPending().catch(error => {
-    logger.error('failed to flush pending telemetry events', error);
-  });
-}
+export function setTelemetryTransport(_next: TelemetryTransport | null) {}
 
 export function setTelemetryContext(
-  update: TelemetryContextUpdate,
-  options: TelemetryContextUpdateOptions = {}
-) {
-  const nextUserProps = options.replaceUserProperties
-    ? (update.userProperties ?? {})
-    : {
-        ...context.userProperties,
-        ...update.userProperties,
-      };
+  _update: TelemetryContextUpdate,
+  _options: TelemetryContextUpdateOptions = {}
+) {}
 
-  context = {
-    ...context,
-    ...update,
-    userProperties: nextUserProps,
+export function getTelemetryContext(): TelemetryContext {
+  return {
+    isAuthed: false,
+    isSelfHosted: false,
+    channel: 'stable',
+    officialEndpoint: '',
   };
-
-  applyTransportContext(context);
 }
 
-export function getTelemetryContext() {
-  return context;
-}
-
-export async function sendTelemetryEvent(event: TelemetryEvent) {
-  if (!transport) {
-    enqueuePending(event);
-    return { queued: true };
-  }
-
-  return await transport.track(event);
+export async function sendTelemetryEvent(_event: TelemetryEvent) {
+  return { queued: false };
 }
 
 export async function flushTelemetry() {
-  if (!transport?.flush) {
-    return { ok: true, accepted: 0, dropped: 0 } as const;
-  }
-  return await transport.flush();
-}
-
-async function flushPending() {
-  if (!transport || pendingEvents.length === 0) {
-    return;
-  }
-
-  const events = pendingEvents.splice(0, pendingEvents.length);
-  for (const event of events) {
-    await transport.track(event);
-  }
-}
-
-function enqueuePending(event: TelemetryEvent) {
-  if (pendingEvents.length >= PENDING_LIMIT) {
-    pendingEvents.shift();
-  }
-  pendingEvents.push(event);
-}
-
-function applyTransportContext(next: TelemetryContext) {
-  if (!transport) {
-    return;
-  }
-  void Promise.resolve(transport.setContext(next)).catch(error => {
-    logger.error('failed to set telemetry context', error);
-  });
+  return { ok: true, accepted: 0, dropped: 0 } as const;
 }

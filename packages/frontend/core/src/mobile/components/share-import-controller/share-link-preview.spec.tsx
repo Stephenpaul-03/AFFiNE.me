@@ -51,6 +51,7 @@ const server = (id: string, baseUrl: string, type?: ServerDeploymentType) =>
   ({
     id,
     baseUrl,
+    storageEnabled: type === ServerDeploymentType.Selfhosted,
     config$: new Infra.LiveData({ type }),
     fetch: (...args: Parameters<typeof globalThis.fetch>) =>
       globalThis.fetch(...args),
@@ -231,7 +232,7 @@ describe('link preview transport and route ownership', () => {
     expect(fetch).toHaveBeenCalledTimes(6);
   });
 
-  test('keeps the official route frozen while destinations change', () => {
+  test('ignores a legacy official route and uses only the selected personal server', () => {
     const owner = new SharePreviewRouteOwner({
       ...item(),
       previewRoute: 'official',
@@ -242,9 +243,9 @@ describe('link preview transport and route ownership', () => {
       server('self', 'https://self.example', ServerDeploymentType.Selfhosted),
     ]);
     expect(owner.routeEndpoint).toBe(
-      'https://app.affine.pro/api/worker/link-preview'
+      'https://self.example/api/worker/link-preview'
     );
-    expect(owner.generation).toBe(generation);
+    expect(owner.generation).toBeGreaterThan(generation);
   });
 
   test('adds the app version only in the AFFiNE transport', async () => {
@@ -330,10 +331,10 @@ describe('link preview transport and route ownership', () => {
       'https://self.example/api/worker/link-preview',
     ],
     [
-      'cloud route',
+      'disabled cloud route',
       workspace('cloud'),
       [server('cloud', 'https://cloud.example/', ServerDeploymentType.Affine)],
-      'https://app.affine.pro/api/worker/link-preview',
+      undefined,
     ],
     ['local deferred route', workspace('local'), [], undefined],
     ['missing server', workspace('missing'), [], undefined],
@@ -421,10 +422,10 @@ describe('link preview transport and route ownership', () => {
     ]);
     const second = owner.load();
 
-    expect(second).not.toBe(first);
+    expect(first).toBeDefined();
+    expect(second).toBeUndefined();
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       '/api/worker/link-preview',
-      'https://app.affine.pro/api/worker/link-preview',
     ]);
   });
 
@@ -520,8 +521,8 @@ describe('link preview transport and route ownership', () => {
     );
     vi.stubGlobal('fetch', fetch);
     const owner = new SharePreviewRouteOwner(item());
-    owner.selectWorkspace(workspace('cloud'), [
-      server('cloud', 'https://app.affine.pro/', ServerDeploymentType.Affine),
+    owner.selectWorkspace(workspace('self'), [
+      server('self', 'https://self.example/', ServerDeploymentType.Selfhosted),
     ]);
     const controller = new AbortController();
     const first = owner.load(controller.signal)!;

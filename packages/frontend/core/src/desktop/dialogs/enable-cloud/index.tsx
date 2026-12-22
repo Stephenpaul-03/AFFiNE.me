@@ -136,8 +136,12 @@ export const EnableCloudDialog = ({
   close,
 }: DialogComponentProps<GLOBAL_DIALOG_SCHEMA['enable-cloud']>) => {
   const serversService = useService(ServersService);
-  const serverList = useLiveData(serversService.servers$);
-  const [selectedServer, setSelectedServer] = useState<Server>(serverList[0]);
+  const servers = useLiveData(serversService.servers$);
+  const serverList = servers.filter(server => server.storageEnabled);
+  const [selectedServer, setSelectedServer] = useState<Server | undefined>(
+    serverList.find(server => server.id === serverId) ?? serverList[0]
+  );
+  if (!selectedServer || !selectedServer.storageEnabled) return null;
 
   return (
     <Modal

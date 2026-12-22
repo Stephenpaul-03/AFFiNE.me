@@ -33,6 +33,7 @@ export const useEnableCloud = () => {
   const workspacesService = useService(WorkspacesService);
   const serversService = useService(ServersService);
   const serverList = useLiveData(serversService.servers$);
+  const activeServer = serverList.find(server => server.storageEnabled);
 
   const { jumpToPage } = useNavigateHelper();
 
@@ -40,11 +41,11 @@ export const useEnableCloud = () => {
     async (ws: Workspace | null, options?: ConfirmEnableCloudOptions) => {
       try {
         if (!ws) return;
-        if (!account) return;
+        if (!account || !activeServer) return;
         const { id: newId } = await workspacesService.transformLocalToCloud(
           ws,
           account.id,
-          'affine-cloud'
+          activeServer.id
         );
         jumpToPage(newId, options?.openPageId || 'all');
         options?.onSuccess?.();
@@ -55,15 +56,16 @@ export const useEnableCloud = () => {
         });
       }
     },
-    [account, jumpToPage, t, workspacesService]
+    [account, activeServer, jumpToPage, t, workspacesService]
   );
 
   const openSignIn = useCallback(
     () =>
       globalDialogService.open('sign-in', {
         step: 'signIn',
+        server: activeServer?.baseUrl,
       }),
-    [globalDialogService]
+    [globalDialogService, activeServer]
   );
 
   const signInOrEnableCloud = useCallback(
@@ -82,26 +84,25 @@ export const useEnableCloud = () => {
 
   const confirmEnableCloud = useCallback(
     (ws: Workspace, options?: ConfirmEnableCloudOptions) => {
-      const { onSuccess, onFinished, serverId, openPageId } = options ?? {};
+      const { onSuccess, onFinished, serverId } = options ?? {};
 
+      if (!activeServer || (serverId && serverId !== activeServer.id)) {
+        notify.error({
+          title: 'Select Personal Server in Storage & Sync first.',
+        });
+        onFinished?.();
+        return;
+      }
       const closeOnSuccess = () => {
         closeConfirmModal();
         onSuccess?.();
       };
 
-      if (serverList.length > 1) {
-        globalDialogService.open('enable-cloud', {
-          workspaceId: ws.id,
-          serverId,
-          openPageId,
-        });
-        return;
-      }
-
       openConfirmModal(
         {
-          title: t['Enable AFFiNE Cloud'](),
-          description: t['Enable AFFiNE Cloud Description'](),
+          title: 'Enable Personal Server sync',
+          description:
+            'Synchronize this workspace with your configured personal server.',
           cancelText: t['com.affine.enableAffineCloudModal.button.cancel'](),
           confirmText:
             loginStatus === 'authenticated'
@@ -127,10 +128,9 @@ export const useEnableCloud = () => {
     },
     [
       closeConfirmModal,
-      globalDialogService,
       loginStatus,
       openConfirmModal,
-      serverList.length,
+      activeServer,
       signInOrEnableCloud,
       t,
     ]

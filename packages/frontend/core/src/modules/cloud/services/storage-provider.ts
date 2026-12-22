@@ -4,6 +4,7 @@ import { skip } from 'rxjs';
 import type { GlobalStateService } from '../../storage';
 import {
   isOfficialAffineHost,
+  restoreStorageProvider,
   type StorageProvider,
   storageProviderServerId,
 } from '../storage-provider';
@@ -14,11 +15,14 @@ const key = 'affine-me:storage-provider';
 export class StorageProviderService extends Service {
   private readonly state = this.globalStateService.globalState;
 
-  readonly provider: StorageProvider =
-    this.state.get<StorageProvider>(key) ?? this.initialProvider();
+  readonly provider: StorageProvider = this.restoreProvider();
 
   constructor(private readonly globalStateService: GlobalStateService) {
     super();
+    this.state.set(
+      'affine-flag:hide_cloud_surfaces',
+      this.provider.kind === 'local'
+    );
     const subscription = this.state
       .watch<StorageProvider>(key)
       .pipe(skip(1))
@@ -26,36 +30,35 @@ export class StorageProviderService extends Service {
     this.disposables.push(() => subscription.unsubscribe());
   }
 
-  private initialProvider(): StorageProvider {
-    if (environment.isSelfHosted) {
-      return { kind: 'personal', serverId: 'affine-cloud' };
-    }
-    if (this.state.get<boolean>('affine-flag:hide_cloud_surfaces')) {
-      return { kind: 'local' };
-    }
-    if (this.state.get('affine-cloud-auth')) {
-      return { kind: 'affine-cloud' };
-    }
-    const personal = this.state
-      .get<ServerMetadata[]>('serverList')
-      ?.find(server => this.state.get(`${server.id}-auth`));
-    return personal
-      ? { kind: 'personal', serverId: personal.id }
-      : { kind: 'local' };
+  private restoreProvider(): StorageProvider {
+    const saved = this.state.get<StorageProvider | { kind: 'affine-cloud' }>(
+      key
+    );
+    const servers = this.state.get<ServerMetadata[]>('serverList') ?? [];
+    const legacyPersonalId = this.state.get<boolean>(
+      'affine-flag:hide_cloud_surfaces'
+    )
+      ? undefined
+      : servers.find(server => this.state.get(`${server.id}-auth`))?.id;
+    return restoreStorageProvider(
+      saved,
+      servers,
+      environment.isSelfHosted,
+      legacyPersonalId
+    );
   }
 
   select(provider: StorageProvider) {
-    if (provider.kind !== 'local') {
-      this.state.set('affine-flag:hide_cloud_surfaces', false);
-    }
+    this.state.set(
+      'affine-flag:hide_cloud_surfaces',
+      provider.kind === 'local'
+    );
     this.state.set(key, provider);
   }
 
   allows(server: ServerMetadata) {
     if (storageProviderServerId(this.provider) !== server.id) return false;
-    return (
-      this.provider.kind !== 'personal' ||
-      !isOfficialAffineHost(new URL(server.baseUrl).hostname.replace(/\.$/, ''))
-    );
+    const host = new URL(server.baseUrl).hostname.replace(/\.$/, '');
+    return host !== 'local.invalid' && !isOfficialAffineHost(host);
   }
 }

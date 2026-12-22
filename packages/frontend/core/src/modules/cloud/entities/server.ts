@@ -1,4 +1,4 @@
-import type { ServerFeature } from '@affine/graphql';
+import { ServerFeature } from '@affine/graphql';
 import {
   backoffRetry,
   effect,
@@ -67,7 +67,18 @@ export class Server extends Entity<{
   readonly isConfigRevalidating$ = new LiveData(false);
 
   readonly features$ = this.config$.map(config => {
-    return Array.from(new Set(config.features)).reduce((acc, cur) => {
+    return Array.from(
+      new Set(
+        config.features.filter(
+          feature =>
+            ![
+              ServerFeature.Payment,
+              ServerFeature.Copilot,
+              ServerFeature.CopilotEmbedding,
+            ].includes(feature)
+        )
+      )
+    ).reduce((acc, cur) => {
       acc[cur.toLowerCase() as LowercaseServerFeature] = true;
       return acc;
     }, {} as ServerFeatureRecord);

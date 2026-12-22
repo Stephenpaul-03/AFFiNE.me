@@ -177,10 +177,6 @@ const ExperimentalFeaturesMain = () => {
         data-testid="affine-me-experimental-settings"
       >
         <ExperimentalFeaturesItem
-          flagKey="hide_cloud_surfaces"
-          flag={featureFlagService.flags.hide_cloud_surfaces}
-        />
-        <ExperimentalFeaturesItem
           flagKey="affine_me_sidebar_layout"
           flag={featureFlagService.flags.affine_me_sidebar_layout}
         />

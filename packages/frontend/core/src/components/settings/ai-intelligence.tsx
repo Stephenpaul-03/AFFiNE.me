@@ -30,7 +30,7 @@ export function AIIntelligenceSettings() {
   const [models, setModels] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const local = kind !== 'disabled' && kind !== 'affine-ai';
+  const local = kind !== 'disabled';
 
   function choose(value: AISettings['kind']) {
     setKind(value);
@@ -101,18 +101,10 @@ export function AIIntelligenceSettings() {
             }
           >
             <option value="disabled">Disabled</option>
-            <option value="affine-ai">AFFiNE AI</option>
             <option value="ollama">Ollama</option>
             <option value="lm-studio">LM Studio</option>
-            <option value="custom">OpenAI-compatible server</option>
           </select>
         </SettingRow>
-        {kind === 'affine-ai' && (
-          <SettingRow
-            name="Requirements"
-            desc="The workspace server must support AFFiNE AI. Upstream account, workspace and plan requirements apply."
-          />
-        )}
         {local && (
           <>
             <SettingRow

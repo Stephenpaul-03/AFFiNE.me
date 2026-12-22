@@ -10,8 +10,10 @@ export class DefaultServerService extends Service {
   constructor(private readonly serversService: ServersService) {
     super();
 
-    // global server is always affine-cloud
-    const server = this.serversService.server$('affine-cloud').value;
+    // Prefer the selected personal server; otherwise use the inert local scope.
+    const server =
+      this.serversService.servers$.value.find(item => item.storageEnabled) ??
+      this.serversService.server$('affine-cloud').value;
     if (!server) {
       throw new Error('No server found');
     }
@@ -19,7 +21,10 @@ export class DefaultServerService extends Service {
   }
 
   async waitForSelfhostedServerConfig() {
-    if (this.server.config$.value.type === ServerDeploymentType.Selfhosted) {
+    if (
+      environment.isSelfHosted &&
+      this.server.config$.value.type === ServerDeploymentType.Selfhosted
+    ) {
       await this.server.waitForConfigRevalidation();
     }
   }

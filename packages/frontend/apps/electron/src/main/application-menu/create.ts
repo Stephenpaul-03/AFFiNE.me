@@ -3,7 +3,6 @@ import { app, Menu } from 'electron';
 import { isMacOS } from '../../shared/utils';
 import { logger, revealLogFile } from '../logger';
 import { uiSubjects } from '../ui/subject';
-import { checkForUpdates } from '../updater';
 import {
   addTab,
   initAndShowMainWindow,
@@ -261,13 +260,6 @@ export function createApplicationMenu() {
           label: 'Open log file',
           click: async () => {
             await revealLogFile();
-          },
-        },
-        {
-          label: 'Check for Updates',
-          click: async () => {
-            await initAndShowMainWindow();
-            await checkForUpdates();
           },
         },
         {
