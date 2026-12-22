@@ -10,7 +10,7 @@ public final class QLService {
 
   private init() {
     let store = ApolloStore()
-    endpointURL = URL(string: "https://app.affine.pro/graphql")!
+    endpointURL = URL(string: "about:blank")!
     urlSessionClient = URLSessionCookieClient()
     let networkTransport = RequestChainNetworkTransport(
       interceptorProvider: DefaultInterceptorProvider(client: urlSessionClient, store: store),

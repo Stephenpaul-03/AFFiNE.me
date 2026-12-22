@@ -470,13 +470,6 @@ describe('AIRequestService action definitions', () => {
       })) as AsyncIterable<unknown>
     );
     await drainActionResult(
-      (await service.executeAction('createSlides', {
-        workspaceId: 'workspace-1',
-        input: 'make slides',
-        stream: true,
-      })) as AsyncIterable<unknown>
-    );
-    await drainActionResult(
       (await service.executeAction('filterImage', {
         workspaceId: 'workspace-1',
         input: 'convert',
@@ -489,17 +482,10 @@ describe('AIRequestService action definitions', () => {
       expect.objectContaining({ promptName: 'mindmap.generate' })
     );
     expect(client.createSession).toHaveBeenCalledWith(
-      expect.objectContaining({ promptName: 'slides.outline' })
-    );
-    expect(client.createSession).toHaveBeenCalledWith(
       expect.objectContaining({ promptName: 'image.filter.sketch' })
     );
     expect(client.chatTextStream).toHaveBeenCalledWith(
       expect.objectContaining({ actionId: 'mindmap.generate' }),
-      Endpoint.Action
-    );
-    expect(client.chatTextStream).toHaveBeenCalledWith(
-      expect.objectContaining({ actionId: 'slides.outline' }),
       Endpoint.Action
     );
     expect(client.chatTextStream).toHaveBeenCalledWith(

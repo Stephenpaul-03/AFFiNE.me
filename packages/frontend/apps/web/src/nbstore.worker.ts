@@ -1,3 +1,4 @@
+import '@affine/core/bootstrap/network-worker';
 import '@affine/core/bootstrap/browser';
 
 import { broadcastChannelStorages } from '@affine/nbstore/broadcast-channel';

@@ -183,7 +183,7 @@ private actor AuthSessionBroker {
     request.timeoutInterval = 10
     for attempt in 0..<3 {
       do {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await approvedAuthRequest(request)
         guard let response = response as? HTTPURLResponse else {
           throw AuthError.internalError
         }
@@ -575,7 +575,7 @@ public class AuthPlugin: CAPPlugin, CAPBridgedPlugin {
     request.setValue(AppConfigManager.getAffineVersion(), forHTTPHeaderField: "x-affine-version")
     request.timeoutInterval = 10  // time out 10s
 
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await approvedAuthRequest(request)
     guard let httpResponse = response as? HTTPURLResponse else {
       throw AuthError.internalError
     }
@@ -586,4 +586,48 @@ public class AuthPlugin: CAPPlugin, CAPBridgedPlugin {
 enum AuthError: Error {
   case invalidEndpoint, internalError, credentialStoreUnavailable, tokenNotFound,
     exchangeCodeNotFound, exchangeFailed, invalidTokenResponse
+}
+
+private final class NoAuthRedirect: NSObject, URLSessionTaskDelegate {
+  func urlSession(_ session: URLSession, task: URLSessionTask,
+                  willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest,
+                  completionHandler: @escaping (URLRequest?) -> Void) {
+    completionHandler(nil)
+  }
+}
+
+@MainActor
+private func approvedAuthRequest(_ request: URLRequest) async throws -> (Data, URLResponse) {
+  guard let url = request.url, let scheme = url.scheme, ["https", "http"].contains(scheme),
+        let host = url.host, url.user == nil, url.password == nil,
+        let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+          .first(where: { $0.activationState == .foregroundActive }),
+        var owner = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
+  else { throw URLError(.cancelled) }
+  while let next = owner.presentedViewController { owner = next }
+  guard !(owner is UIAlertController) else { throw URLError(.cancelled) }
+  let port = url.port.map { ":\($0)" } ?? ""
+  let destination = "\(scheme)://\(host)\(port)"
+  let approved = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+    let alert = UIAlertController(title: "Allow network access?",
+      message: "Account request\n\(request.httpMethod ?? "GET") \(destination)", preferredStyle: .alert)
+    var answered = false
+    func finish(_ allowed: Bool) {
+      guard !answered else { return }
+      answered = true
+      continuation.resume(returning: allowed)
+    }
+    alert.addAction(UIAlertAction(title: "Deny", style: .cancel) { _ in finish(false) })
+    alert.addAction(UIAlertAction(title: "Allow", style: .default) { _ in finish(true) })
+    owner.present(alert, animated: true)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
+      guard !answered else { return }
+      alert.dismiss(animated: true)
+      finish(false)
+    }
+  }
+  guard approved, scene.activationState == .foregroundActive else { throw URLError(.cancelled) }
+  try Task.checkCancellation()
+  return try await URLSession.shared.data(for: request, delegate: NoAuthRedirect())
 }

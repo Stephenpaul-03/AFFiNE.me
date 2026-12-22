@@ -7,7 +7,6 @@ import {
   createMindmapExecuteRenderer,
   createMindmapRenderer,
 } from '../messages/mindmap';
-import { createSlidesRenderer } from '../messages/slides-renderer';
 import { createIframeRenderer, createImageRenderer } from '../messages/wrapper';
 import type { AIContext } from '../utils/context';
 import { isMindmapChild, isMindMapRoot } from '../utils/edgeless';
@@ -39,10 +38,6 @@ export function actionToAnswerRenderer<
 
   if (id === 'expandMindmap') {
     return createMindmapExecuteRenderer(host, ctx, responseToExpandMindmap);
-  }
-
-  if (id === 'createSlides') {
-    return createSlidesRenderer(host, ctx);
   }
 
   if (id === 'makeItReal') {

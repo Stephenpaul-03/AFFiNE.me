@@ -103,6 +103,12 @@ app.on('activate', () => {
   }
 });
 
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch(
+  'force-webrtc-ip-handling-policy',
+  'disable_non_proxied_udp'
+);
 setupDeepLink(app);
 registerSecurityRestrictions();
 

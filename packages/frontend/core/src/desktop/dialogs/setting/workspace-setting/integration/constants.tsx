@@ -1,4 +1,3 @@
-import { IntegrationTypeIcon } from '@affine/core/modules/integration';
 import type { I18nString } from '@affine/i18n';
 import { AiIcon, Logo1Icon, TodayIcon } from '@blocksuite/icons/rc';
 import type { ReactNode } from 'react';
@@ -7,7 +6,6 @@ import { WorkspaceByokSetting } from '../byok';
 import { CalendarSettingPanel } from './calendar/setting-panel';
 import MCPIcon from './mcp-server/MCP.inline.svg';
 import { McpServerSettingPanel } from './mcp-server/setting-panel';
-import { ReadwiseSettingPanel } from './readwise/setting-panel';
 
 type IntegrationCard = {
   id: string;
@@ -20,13 +18,6 @@ type IntegrationCard = {
 } & ({ setting: ReactNode } | { link: string });
 
 const INTEGRATION_LIST = [
-  {
-    id: 'readwise' as const,
-    name: 'com.affine.integration.readwise.name',
-    desc: 'com.affine.integration.readwise.desc',
-    icon: <IntegrationTypeIcon type="readwise" />,
-    setting: <ReadwiseSettingPanel />,
-  },
   {
     id: 'calendar' as const,
     name: 'com.affine.integration.calendar.name',

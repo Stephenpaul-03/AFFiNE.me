@@ -1,3 +1,4 @@
+import '@affine/core/bootstrap/network';
 import './setup';
 import '@affine/component/theme';
 import '@affine/core/mobile/styles/mobile.css';

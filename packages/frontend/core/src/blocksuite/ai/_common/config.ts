@@ -18,7 +18,6 @@ import {
   MakeItRealIcon,
   MindmapIcon,
   PenIcon,
-  PresentationIcon,
   SearchIcon,
   SelectionIcon,
   ShorterIcon,
@@ -42,7 +41,6 @@ import { getEdgelessCopilotWidget } from '../utils/get-edgeless-copilot-widget';
 import {
   AIImageIconWithAnimation,
   AIPenIconWithAnimation,
-  AIPresentationIconWithAnimation,
   AIStarIconWithAnimation,
   MakeItRealIconWithAnimation,
 } from './icons';
@@ -351,15 +349,6 @@ const GenerateFromTextAIGroup: AIItemGroupConfig = {
       icon: MindmapIcon(),
       showWhen: textBlockShowWhen,
       handler: actionToHandler('brainstormMindmap', AIPenIconWithAnimation),
-    },
-    {
-      name: 'Generate presentation',
-      testId: 'action-generate-presentation',
-      requiresOfficialAI: true,
-      icon: PresentationIcon(),
-      showWhen: textBlockShowWhen,
-      handler: actionToHandler('createSlides', AIPresentationIconWithAnimation),
-      beta: true,
     },
     {
       name: 'Make it real',

@@ -1,3 +1,4 @@
+import '@affine/core/bootstrap/network';
 import './setup';
 
 import { Telemetry } from '@affine/core/components/telemetry';

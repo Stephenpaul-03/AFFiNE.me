@@ -20,6 +20,7 @@ import {
   type ToSliceSnapshotPayload,
   type Transformer,
 } from '@blocksuite/store';
+import bundledFonts from 'pdfmake/build/vfs_fonts';
 import pdfMake from 'pdfmake/build/pdfmake';
 import type {
   Content,
@@ -50,18 +51,12 @@ import {
   textContentToString,
 } from './utils.js';
 
-pdfMake.fonts = {
-  Inter: {
-    normal: 'https://cdn.affine.pro/fonts/Inter-Regular.woff',
-    bold: 'https://cdn.affine.pro/fonts/Inter-SemiBold.woff',
-    italics: 'https://cdn.affine.pro/fonts/Inter-Italic.woff',
-    bolditalics: 'https://cdn.affine.pro/fonts/Inter-SemiBoldItalic.woff',
-  },
-  SarasaGothicCL: {
-    normal: 'https://cdn.affine.pro/fonts/SarasaGothicCL-Regular.ttf',
-    bold: 'https://cdn.affine.pro/fonts/SarasaGothicCL-Regular.ttf',
-    italics: 'https://cdn.affine.pro/fonts/SarasaGothicCL-Regular.ttf',
-    bolditalics: 'https://cdn.affine.pro/fonts/SarasaGothicCL-Regular.ttf',
+const localFonts = {
+  Roboto: {
+    normal: 'Roboto-Regular.ttf',
+    bold: 'Roboto-Medium.ttf',
+    italics: 'Roboto-Italic.ttf',
+    bolditalics: 'Roboto-MediumItalic.ttf',
   },
 };
 
@@ -975,13 +970,13 @@ export class PdfAdapter extends BaseAdapter<PdfAdapterFile> {
         },
         code: {
           fontSize: 10,
-          font: 'Inter',
+          font: 'Roboto',
           color: PDF_COLORS.text,
           background: PDF_COLORS.codeBackground,
         },
       },
       defaultStyle: {
-        font: 'SarasaGothicCL',
+        font: 'Roboto',
         fontSize: 12,
         lineHeight: 1.5,
       },
@@ -993,7 +988,12 @@ export class PdfAdapter extends BaseAdapter<PdfAdapterFile> {
   ): Promise<Blob> {
     return new Promise((resolve, reject) => {
       try {
-        const pdfDocGenerator = pdfMake.createPdf(docDefinition);
+        const pdfDocGenerator = pdfMake.createPdf(
+          docDefinition,
+          undefined,
+          localFonts,
+          bundledFonts as unknown as Record<string, string>
+        );
         pdfDocGenerator.getBlob(blob => resolve(blob));
       } catch (error) {
         reject(error);

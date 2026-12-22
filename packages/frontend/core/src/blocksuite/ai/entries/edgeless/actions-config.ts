@@ -19,7 +19,6 @@ import {
   MindmapIcon,
   MindmapNodeIcon,
   PenIcon,
-  PresentationIcon,
   SearchIcon,
   SelectionIcon,
   ShorterIcon,
@@ -30,7 +29,6 @@ import {
   AIImageIconWithAnimation,
   AIMindMapIconWithAnimation,
   AIPenIconWithAnimation,
-  AIPresentationIconWithAnimation,
   MakeItRealIconWithAnimation,
 } from '../../_common/icons';
 import {
@@ -442,15 +440,6 @@ const generateFromTextGroup: AIItemGroupConfig = {
           regenerate: true,
         }
       ),
-    },
-    {
-      name: 'Generate presentation',
-      icon: PresentationIcon(),
-      testId: 'action-generate-presentation',
-      requiresOfficialAI: true,
-      showWhen: noteBlockOrTextShowWhen,
-      handler: actionToHandler('createSlides', AIPresentationIconWithAnimation),
-      beta: true,
     },
     {
       name: 'Make it real',

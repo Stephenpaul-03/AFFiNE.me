@@ -24,10 +24,7 @@ import {
   EmbedIframeViewExtensions,
 } from './embed-iframe-block';
 import { EmbedIframeInteraction } from './embed-iframe-block/embed-edgeless-iframe-block';
-import {
-  EdgelessClipboardEmbedLoomConfig,
-  EmbedLoomViewExtensions,
-} from './embed-loom-block';
+import { EmbedLoomViewExtensions } from './embed-loom-block';
 import { EmbedLoomBlockInteraction } from './embed-loom-block/embed-edgeless-loom-bock';
 import {
   EdgelessClipboardEmbedYoutubeConfig,
@@ -57,7 +54,6 @@ export class EmbedViewExtension extends ViewExtensionProvider {
         EdgelessClipboardEmbedFigmaConfig,
         EdgelessClipboardEmbedGithubConfig,
         EdgelessClipboardEmbedHtmlConfig,
-        EdgelessClipboardEmbedLoomConfig,
         EdgelessClipboardEmbedYoutubeConfig,
         EdgelessClipboardEmbedIframeConfig,
         EmbedFigmaBlockInteraction,

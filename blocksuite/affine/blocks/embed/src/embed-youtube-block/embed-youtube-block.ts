@@ -65,17 +65,12 @@ export class EmbedYoutubeBlockComponent extends EmbedBlockComponent<
     super.connectedCallback();
     this._cardStyle = this.model.props.style;
 
-    if (!this.model.props.description && !this.model.props.title) {
-      this.store.withoutTransact(() => {
-        this.refreshData();
-      });
-    }
-
     this.disposables.add(
       this.model.propsUpdated.subscribe(({ key }) => {
         this.requestUpdate();
         if (key === 'url') {
-          this.refreshData();
+          this.activeEmbedUrl = '';
+          this.requestUpdate();
         }
       })
     );
@@ -85,7 +80,32 @@ export class EmbedYoutubeBlockComponent extends EmbedBlockComponent<
     });
   }
 
+  private activeEmbedUrl = '';
   override renderBlock() {
+    const source = this.model.props.url;
+    if (source && this.activeEmbedUrl !== source) {
+      let destination = '';
+      try {
+        destination = new URL(source).origin;
+      } catch {
+        return html`<span>${source}</span>`;
+      }
+      if (!destination.startsWith('https://'))
+        return html`<span>${source}</span>`;
+      return html`<button
+        type="button"
+        style="padding:10px 14px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere"
+        @click=${(event: MouseEvent) => {
+          event.stopPropagation();
+          if (!event.isTrusted) return;
+          this.activeEmbedUrl = source;
+          this.requestUpdate();
+          this.refreshData();
+        }}
+      >
+        Load YouTube · ${destination}
+      </button>`;
+    }
     const { image, title, description, creator, creatorImage } =
       this.model.props;
     const videoId =

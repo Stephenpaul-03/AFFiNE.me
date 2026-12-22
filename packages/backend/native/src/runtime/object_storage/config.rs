@@ -6,9 +6,9 @@ use base64::{
 };
 use hmac::{Hmac, KeyInit, Mac};
 use rusty_s3::{Bucket, Credentials, UrlStyle};
-use schemars::{JsonSchema, generate::SchemaSettings};
+use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{Value, json, to_value};
+use serde_json::{Value, json};
 use sha2::Sha256;
 use url::Url;
 
@@ -101,12 +101,6 @@ struct UsePresignedUrlConfigFile {
 }
 
 pub(in crate::runtime) fn storage_provider_schema() -> Value {
-  let mut settings = SchemaSettings::draft07();
-  settings.inline_subschemas = true;
-  let s3 = to_value(settings.clone().into_generator().into_root_schema_for::<S3ConfigFile>())
-    .expect("S3 schema should serialize");
-  let r2 =
-    to_value(settings.into_generator().into_root_schema_for::<R2ConfigFile>()).expect("R2 schema should serialize");
   let storage = |provider: &str, config: Value| {
     json!({
       "type": "object",
@@ -121,9 +115,7 @@ pub(in crate::runtime) fn storage_provider_schema() -> Value {
   json!({
     "oneOf": [
       storage("fs", json!({ "type": "object", "required": ["path"], "properties": { "path": { "type": "string" } } })),
-      storage("assetpack", json!({ "type": "object", "required": ["path"], "properties": { "path": { "type": "string" } } })),
-      storage("aws-s3", s3),
-      storage("cloudflare-r2", r2)
+      storage("assetpack", json!({ "type": "object", "required": ["path"], "properties": { "path": { "type": "string" } } }))
     ]
   })
 }
@@ -160,8 +152,6 @@ impl ObjectStorageConfig {
     };
 
     match storage.provider.as_str() {
-      "aws-s3" => Self::from_s3_config(storage),
-      "cloudflare-r2" => Self::from_r2_config(storage),
       "fs" => Ok(None),
       provider => Err(ObjectStorageError::Config(format!(
         "unsupported blob storage provider for StorageRuntime: {provider}"

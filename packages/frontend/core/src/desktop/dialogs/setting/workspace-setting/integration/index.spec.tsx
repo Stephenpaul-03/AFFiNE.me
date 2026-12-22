@@ -107,10 +107,6 @@ vi.mock('./mcp-server/setting-panel', () => ({
   McpServerSettingPanel: () => null,
 }));
 
-vi.mock('./readwise/setting-panel', () => ({
-  ReadwiseSettingPanel: () => null,
-}));
-
 import { IntegrationSetting } from '.';
 
 describe('IntegrationSetting', () => {

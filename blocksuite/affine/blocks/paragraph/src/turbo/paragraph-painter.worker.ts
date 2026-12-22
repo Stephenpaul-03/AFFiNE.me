@@ -33,10 +33,7 @@ class ParagraphLayoutPainter implements BlockLayoutPainter {
     'fonts' in self;
 
   static readonly font = ParagraphLayoutPainter.supportFontFace
-    ? new FontFace(
-        'Inter',
-        `url(https://fonts.gstatic.com/s/inter/v18/UcCo3FwrK3iLTcviYwYZ8UA3.woff2)`
-      )
+    ? new FontFace('Inter', `url(/fonts/Inter-Regular.woff2)`)
     : null;
 
   static fontLoaded = !ParagraphLayoutPainter.supportFontFace;

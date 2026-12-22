@@ -30,10 +30,7 @@ export class ChatMessageAction extends WithDisposable(ShadowlessElement) {
 
     switch (item.action) {
       case 'Create a presentation':
-        return html`<action-slides
-          .host=${host}
-          .item=${item}
-        ></action-slides>`;
+        return html`<span>Archived presentation</span>`;
       case 'Make it real':
         return html`<action-make-real
           .host=${host}

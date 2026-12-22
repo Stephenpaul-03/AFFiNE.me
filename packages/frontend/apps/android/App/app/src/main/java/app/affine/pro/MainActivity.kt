@@ -89,6 +89,16 @@ class MainActivity : BridgeActivity(), AIButtonPlugin.Callback, AFFiNEThemePlugi
 
     private var navHeight = 0
 
+    override fun onResume() {
+        super.onResume()
+        app.affine.pro.service.NetworkPermission.activity = java.lang.ref.WeakReference(this)
+    }
+
+    override fun onPause() {
+        app.affine.pro.service.NetworkPermission.activity = null
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()

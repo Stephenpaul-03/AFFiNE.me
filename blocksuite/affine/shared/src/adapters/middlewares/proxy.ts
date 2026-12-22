@@ -52,11 +52,11 @@ export class ImageProxyService extends StoreExtension {
   }
 
   buildUrl(imageUrl: string) {
-    if (imageUrl.startsWith(this.imageProxyURL) || isImageProxyURL(imageUrl)) {
-      return imageUrl;
+    if (isImageProxyURL(imageUrl)) {
+      const original = new URL(imageUrl, location.href).searchParams.get('url');
+      return original && /^https?:\/\//i.test(original) ? original : '';
     }
-
-    return `${this.imageProxyURL}?url=${encodeURIComponent(imageUrl)}`;
+    return imageUrl;
   }
 
   get imageProxyURL() {
