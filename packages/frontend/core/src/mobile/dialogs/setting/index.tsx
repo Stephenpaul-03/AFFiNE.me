@@ -21,7 +21,6 @@ import { OthersGroup } from './others';
 import { DeleteAccount } from './others/delete-account';
 import { RowLayout } from './row.layout';
 import * as styles from './style.css';
-import { PlansGroup } from './subscription';
 import { SwipeDialog } from './swipe-dialog';
 import { UserProfile } from './user-profile';
 import { UserUsage } from './user-usage';
@@ -122,7 +121,6 @@ const MobileSetting = ({
     <div className={styles.root}>
       <UserProfile />
       <UserUsage />
-      <PlansGroup />
       {status === 'authenticated' ? <DevicesGroup /> : null}
       <AppearanceGroup />
       <StorageSyncSettings />

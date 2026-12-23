@@ -69,14 +69,6 @@ export declare class BackendRuntime {
   hasAiEntitlementV1(userId: string): Promise<boolean>
   hasWorkspaceCommercialEntitlementV1(workspaceId: string): Promise<boolean>
   getByokEntitlementV1(workspaceId: string, actorId?: string | undefined | null): Promise<RuntimeByokEntitlement>
-  getInstalledLicenseV1(workspaceId: string): Promise<RuntimeInstalledLicense | null>
-  installTeamLicenseFileV1(workspaceId: string, license: Buffer): Promise<RuntimeInstalledLicense>
-  activateTeamLicenseV1(workspaceId: string, licenseKey: string): Promise<RuntimeInstalledLicense>
-  removeTeamLicenseV1(workspaceId: string): Promise<RuntimeLicenseChange | null>
-  updateTeamLicenseRecurringV1(key: string, recurring: string): Promise<void>
-  createTeamLicensePortalV1(workspaceId: string): Promise<string>
-  updateTeamLicenseSeatsV1(workspaceId: string): Promise<RuntimeLicenseSeatUpdateResult>
-  checkLicensesV1(): Promise<RuntimeLicenseHealthResult>
   upsertAdminGrantV1(input: RuntimeAdminGrantInput): Promise<void>
   revokeAdminGrantV1(targetType: string, targetId: string): Promise<void>
   putRuntimeGateIfAbsent(key: string, ttlMs: number): Promise<boolean>
@@ -87,13 +79,6 @@ export declare class BackendRuntime {
   stop(): Promise<void>
   reloadConfig(): Promise<void>
   health(): Promise<BackendRuntimeHealth>
-  paymentEnabled(): boolean
-  stripeEnabled(): boolean
-  executePaymentCommandV1(input: any): Promise<any>
-  createPaymentCustomerPortalV1(actorUserId: string): Promise<string>
-  createLicenseCustomerPortalV1(licenseKey: string, validateKey?: string | undefined | null): Promise<string>
-  capturePaymentWebhookV1(provider: string, rawBody: Buffer, authorization: string): Promise<any>
-  paymentProviderNamespacesV1(): Promise<any>
   isInviteAbuseUserQuarantinedOrBanned(userId: string): Promise<boolean>
   isInviteAbuseWorkspaceQuarantined(workspaceId: string): Promise<boolean>
   claimInviteAbuseAction(actionId: string, workerId: string): Promise<boolean>
@@ -682,16 +667,7 @@ export interface InvalidationHealth {
   publishFailures: number
 }
 
-export interface IssueLicenseInput {
-  licenseId: string
-  workspaceId: string
-  seatQuantity: number
-  subscriptionEnd?: string
-  privateKey: string
-  now: string
-}
 
-export declare function issueLicenseV1(input: IssueLicenseInput): Buffer
 
 export declare function llmBuildCanonicalRequest(request: CanonicalChatRequestContract): LlmRequestContract
 
@@ -1390,18 +1366,6 @@ export interface RuntimeEmbeddingWorkspaceState {
   reasonCode?: string
 }
 
-export interface RuntimeInstalledLicense {
-  key: string
-  workspaceId: string
-  quantity: number
-  recurring: string
-  variant?: string
-  validateKey: string
-  validatedAt: string
-  expiredAt?: string
-  installedAt: string
-  license?: Buffer
-}
 
 export interface RuntimeInviteAbuseActionRequired {
   action: string
@@ -1419,22 +1383,8 @@ export interface RuntimeInviteAbuseClaimedAction {
   workspaceId: string
 }
 
-export interface RuntimeLicenseChange {
-  workspaceId: string
-  recurring: string
-  quantity?: number
-  canceled: boolean
-}
 
-export interface RuntimeLicenseHealthResult {
-  changes: Array<RuntimeLicenseChange>
-  transientFailure: boolean
-}
 
-export interface RuntimeLicenseSeatUpdateResult {
-  status: string
-  license?: RuntimeInstalledLicense
-}
 
 export interface RuntimeMailDeliveryQuotaDecision {
   allowed: boolean
@@ -1908,7 +1858,6 @@ export declare function validateAppConfigValue(module: string, key: string, valu
  */
 export declare function validateDocUpdate(update: Buffer): Promise<boolean>
 
-export declare function validateLicenseSeatQuantityV1(seatQuantity: number): void
 
 export declare function verifyChallengeResponse(response: string, bits: number, resource: string): Promise<boolean>
 

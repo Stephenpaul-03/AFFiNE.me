@@ -4,12 +4,11 @@ import { Global, Module } from '@nestjs/common';
 
 import {
   OpentelemetryOptionsFactory,
-  OpentelemetryProvider,
 } from './opentelemetry';
 
 @Global()
 @Module({
-  providers: [OpentelemetryOptionsFactory, OpentelemetryProvider],
+  providers: [OpentelemetryOptionsFactory],
   exports: [OpentelemetryOptionsFactory],
 })
 export class MetricsModule {}

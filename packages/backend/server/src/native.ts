@@ -17,7 +17,6 @@ import serverNativeModule, {
   type EnsureWorkspaceBlobArtifactInput,
   type ImageInspection,
   type ImageInspectionOptions,
-  type IssueLicenseInput,
   type LlmCoreMessage,
   type LlmEmbeddingRequestContract,
   type LlmImageRequestContract,
@@ -200,11 +199,6 @@ export function getCopilotActionRecipe(
     serverNativeModule.copilotActionRecipe(actionId, actionVersion)
   ) as CopilotActionRecipe;
 }
-
-import type {
-  ToolCallRequest,
-  ToolCallResult,
-} from './plugins/copilot/runtime/contracts/tool-contract';
 
 export const mergeUpdatesInApplyWay = serverNativeModule.mergeUpdatesInApplyWay;
 export const authorizeReservedDocSubject =
@@ -510,12 +504,6 @@ export const resolveEntitlementV1 = (
   input: ResolveEntitlementInput
 ): ResolvedEntitlement => serverNativeModule.resolveEntitlementV1(input);
 
-export const issueLicenseV1 = (input: IssueLicenseInput): Buffer =>
-  serverNativeModule.issueLicenseV1(input);
-
-export const validateLicenseSeatQuantityV1 = (seatQuantity: number): void =>
-  serverNativeModule.validateLicenseSeatQuantityV1(seatQuantity);
-
 export const permissionActionCatalogV1 = (): PermissionActionCatalogV1 =>
   serverNativeModule.permissionActionCatalogV1();
 
@@ -739,9 +727,6 @@ export type LlmToolLoopStreamEvent =
       };
     }
   | { type: 'error'; message: string; code?: string; raw?: string };
-
-export type LlmToolCallbackRequest = ToolCallRequest;
-export type LlmToolCallbackResponse = ToolCallResult;
 
 export function llmInferPromptModelConditions(
   messages: NativePromptMessageInput[]

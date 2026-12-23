@@ -288,7 +288,7 @@ fn database_config_only_replaces_an_active_private_key_explicitly() {
     copilot: CopilotRuntimeConfig::default(),
     search: SearchRuntimeConfig::default(),
     redis: RedisRuntimeConfig::default(),
-    payment: PaymentRuntimeConfig::default(),
+
   };
   let empty = serde_json::Value::Object(Map::new());
 

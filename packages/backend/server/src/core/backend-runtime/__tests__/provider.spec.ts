@@ -58,7 +58,7 @@ test('backend-runtime provider starts without migrations and exposes explicit mi
   await provider.start();
   await provider.runMigrations();
   await provider.onConfigChanged({ updates: { mailer: {} } });
-  await provider.onConfigChanged({ updates: { copilot: {} } });
+  await provider.onConfigChanged({ updates: { indexer: {} } });
   await provider.onConfigChanged({ updates: { storages: {} } });
   await provider.onConfigChanged({ updates: { oauth: {} } });
   const health = await provider.health();
@@ -67,7 +67,7 @@ test('backend-runtime provider starts without migrations and exposes explicit mi
   t.is(event.emitAsync.callCount, 5);
   t.true(
     event.emitAsync.calledWith('backendRuntime.configApplied', {
-      updates: { copilot: {} },
+      updates: { indexer: {} },
     })
   );
   t.true(
@@ -77,7 +77,7 @@ test('backend-runtime provider starts without migrations and exposes explicit mi
   );
 
   runtime.reloadConfig.rejects(new Error('sensitive native credential'));
-  await provider.onConfigChanged({ updates: { copilot: {} } });
+  await provider.onConfigChanged({ updates: { indexer: {} } });
   await provider.stop();
 
   t.is(runtime.start.callCount, 2);

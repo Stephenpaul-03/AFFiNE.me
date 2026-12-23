@@ -63,12 +63,7 @@ test('should create config', async t => {
   );
 
   t.is(typeof config.auth.passwordRequirements.max, 'number');
-  t.deepEqual((await runtime.getByokPolicy()).allowedProviders, [
-    'anthropic',
-    'fal',
-    'gemini',
-    'openai',
-  ]);
+  t.deepEqual((await runtime.getByokPolicy()).allowedProviders, []);
 });
 
 test('should read static config from the shared handle', t => {
@@ -362,9 +357,8 @@ test('should override with undefined fields', async t => {
   const configFactory = module.get(ConfigFactory);
 
   configFactory.override({
-    copilot: {
-      exa: {
-        key: '',
+    auth: {
+      passwordRequirements: {
         // @ts-expect-error undefined field
         unknown: '123',
       },
@@ -372,5 +366,5 @@ test('should override with undefined fields', async t => {
   });
 
   // @ts-expect-error undefined field
-  t.is(config.copilot.exa.unknown, '123');
+  t.is(config.auth.passwordRequirements.unknown, '123');
 });

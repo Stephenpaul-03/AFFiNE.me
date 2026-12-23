@@ -22,7 +22,6 @@ import {
 } from './base';
 import { SocketIoAdapter } from './base/websocket';
 import { AuthGuard } from './core/auth';
-import { TelemetryService } from './core/telemetry/service';
 import { ServerRole } from './env';
 import { serverTimingAndCache } from './middleware/timing';
 
@@ -66,36 +65,18 @@ export async function run() {
   const logger = app.get(AFFiNELogger);
   app.useLogger(logger);
   const url = app.get(URLHelper);
-  let telemetry: TelemetryService | null = null;
-  try {
-    if (env.role !== ServerRole.Worker) {
-      telemetry = app.get(TelemetryService, { strict: false });
-    }
-  } catch {
-    telemetry = null;
-  }
-
   const defaultAllowedOrigins = buildCorsAllowedOrigins(url);
 
   app.enableCors((req, callback) => {
     const requestPath = req.path ?? req.url ?? '';
-    const appendedOrigins = telemetry?.getAllowedOrigins(requestPath) ?? [];
-    const finalAllowedOrigins = appendedOrigins.length
-      ? new Set([...defaultAllowedOrigins, ...appendedOrigins])
-      : defaultAllowedOrigins;
 
     callback(null, {
       origin: (origin, originCallback) => {
         corsOriginCallback(
           origin,
-          finalAllowedOrigins,
+          defaultAllowedOrigins,
           blockedOrigin => {
-            if (!appendedOrigins.length) {
-              logger.warn(
-                `Blocked CORS request from origin: ${blockedOrigin}`,
-                { requestPath }
-              );
-            }
+            logger.warn(`Blocked CORS request from origin: ${blockedOrigin}`, { requestPath });
           },
           originCallback
         );

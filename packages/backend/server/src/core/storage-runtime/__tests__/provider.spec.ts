@@ -45,21 +45,6 @@ test('storage-runtime provider reloads on storage config changes', async t => {
   t.is(runtime.start.callCount, 1);
 });
 
-test('storage-runtime provider reloads on copilot storage config changes', async t => {
-  const { provider, runtime } = createProvider();
-
-  await provider.start();
-  await provider.runMigrations();
-  await provider.onConfigChanged({
-    updates: { copilot: { storage: undefined } },
-  });
-
-  t.is(runtime.stop.callCount, 0);
-  t.is(runtime.start.callCount, 1);
-  t.is(runtime.reloadConfig.callCount, 1);
-  t.is(runtime.runMigrations.callCount, 1);
-});
-
 test('storage-runtime provider ignores unrelated config changes', async t => {
   const { provider, runtime } = createProvider();
 

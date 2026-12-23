@@ -4,7 +4,6 @@ import { type INestApplicationContext, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Command, CommanderError } from 'commander';
 
-import { BackendRuntimeProvider } from './core/backend-runtime';
 import { CliAppModule } from './data/app';
 import { CreateCommand } from './data/commands/create';
 import { CutoverCommand } from './data/commands/cutover';
@@ -83,18 +82,6 @@ function buildProgram(logger: Logger) {
     .action(async name => {
       await withCliApp(logger, async app => {
         await app.get(RevertCommand).execute(name);
-      });
-    });
-
-  program
-    .command('provision-stripe-catalog')
-    .description('explicitly provision the development Stripe price catalog')
-    .action(async () => {
-      await withCliApp(logger, async app => {
-        const result = await app
-          .get(BackendRuntimeProvider)
-          .executePaymentCommandV1({ action: 'provision_stripe_catalog' });
-        logger.log(JSON.stringify(result));
       });
     });
 

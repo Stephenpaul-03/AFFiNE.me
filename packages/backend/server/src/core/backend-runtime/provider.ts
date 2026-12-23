@@ -98,7 +98,7 @@ export class BackendRuntimeProvider
   async start() {
     await this.runtime.start();
     await this.event?.emitAsync('backendRuntime.configApplied', {
-      updates: { payment: {}, indexer: {}, copilot: {}, crypto: {}, oauth: {} },
+      updates: { indexer: {}, crypto: {}, oauth: {} },
     });
     const health = await this.health();
     this.logger.log(`backend runtime started: db=${health.databaseConnected}`);
@@ -126,12 +126,10 @@ export class BackendRuntimeProvider
   @OnEvent('config.changed')
   async onConfigChanged({ updates }: Events['config.changed']) {
     if (
-      !updates.copilot &&
       !updates.crypto &&
       !updates.db &&
       !updates.auth &&
       !updates.oauth &&
-      !updates.payment &&
       !updates.indexer &&
       !updates.storages
     ) {

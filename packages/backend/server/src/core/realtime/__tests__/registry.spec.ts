@@ -5,11 +5,6 @@ import { z } from 'zod';
 import { CANARY_CLIENT_VERSION_MAX_AGE_DAYS } from '../../../base';
 import { Flavor } from '../../../env';
 import { PublicDocMode } from '../../../models';
-import type { CopilotAccessService } from '../../../plugins/copilot/access';
-import { CopilotEmbeddingRealtimeProvider } from '../../../plugins/copilot/embedding/realtime';
-import type { CopilotTranscriptionReader } from '../../../plugins/copilot/transcript/reader';
-import { CopilotTranscriptRealtimeProvider } from '../../../plugins/copilot/transcript/realtime';
-import type { CopilotTranscriptionRetryService } from '../../../plugins/copilot/transcript/retry';
 import type { CurrentUser } from '../../auth';
 import { CommentRealtimeProvider } from '../../comment/realtime';
 import { NotificationRealtimeProvider } from '../../notification/realtime';
@@ -346,18 +341,6 @@ test('realtime providers expose runtime injection metadata for registry dependen
   t.true(
     Reflect.getMetadata(
       'design:paramtypes',
-      CopilotTranscriptRealtimeProvider
-    ).includes(RealtimeRegistry)
-  );
-  t.true(
-    Reflect.getMetadata(
-      'design:paramtypes',
-      CopilotEmbeddingRealtimeProvider
-    ).includes(RealtimeRegistry)
-  );
-  t.true(
-    Reflect.getMetadata(
-      'design:paramtypes',
       QuotaStateRealtimeProvider
     ).includes(RealtimeRegistry)
   );
@@ -434,19 +417,6 @@ test('front and sync realtime gateway required handlers are registered by lightw
     {} as never,
     {} as never,
     registry
-  ).onModuleInit();
-  new CopilotEmbeddingRealtimeProvider(
-    {} as never,
-    {} as never,
-    registry,
-    {} as never
-  ).onModuleInit();
-  new CopilotTranscriptRealtimeProvider(
-    {} as never,
-    {} as never,
-    {} as never,
-    registry,
-    {} as never
   ).onModuleInit();
   new QuotaStateRealtimeProvider({} as never, registry).onModuleInit();
 
@@ -956,186 +926,6 @@ test('quota realtime provider exposes canonical quota state snapshots', async t 
       .room(user, { workspaceId: 'space' }),
     realtimeWorkspaceQuotaStateRoom('space')
   );
-});
-
-test('copilot embedding realtime provider uses native health and progress', async t => {
-  const registry = new RealtimeRegistry();
-  const assertions: unknown[] = [];
-  const ac = {
-    user(userId: string) {
-      return {
-        workspace(workspaceId: string) {
-          return {
-            async assert(action: string) {
-              assertions.push({ userId, workspaceId, action });
-            },
-          };
-        },
-      };
-    },
-  } as unknown as PermissionAccess;
-  const embedding = {
-    health: async () => ({ enabled: true }),
-    progress: async () => ({ total: 5, embedded: 3 }),
-  };
-  let enabled = true;
-  const runtime = { copilotEnabled: () => enabled };
-
-  const provider = new CopilotEmbeddingRealtimeProvider(
-    ac,
-    embedding as never,
-    registry,
-    runtime as never
-  );
-  provider.onModuleInit();
-
-  t.deepEqual(
-    await registry
-      .getRequest('workspace.embedding.progress.get')
-      .handle(user, { workspaceId: 'space' }),
-    {
-      total: 5,
-      embedded: 3,
-    }
-  );
-  enabled = false;
-  await t.throwsAsync(
-    registry
-      .getRequest('workspace.embedding.progress.get')
-      .handle(user, { workspaceId: 'space' }),
-    { message: 'Copilot is disabled.' }
-  );
-  t.is(
-    registry
-      .getTopic('workspace.embedding.progress.changed')
-      .room(user, { workspaceId: 'space' }),
-    realtimeWorkspaceEmbeddingProgressRoom('space')
-  );
-  t.deepEqual(assertions, [
-    { userId: 'u1', workspaceId: 'space', action: 'Workspace.Copilot' },
-  ]);
-});
-
-test('copilot transcript realtime provider registers task live query handlers', async t => {
-  const registry = new RealtimeRegistry();
-  const assertions: unknown[] = [];
-  const access = {
-    async transcriptResource(
-      userId: string,
-      workspaceId: string,
-      resource: { taskId?: string; blobId?: string }
-    ) {
-      assertions.push({
-        userId,
-        workspaceId,
-        action: 'Workspace.Copilot',
-        ...resource,
-      });
-      return 'canonical' as const;
-    },
-  } as unknown as CopilotAccessService;
-  const transcript = {
-    async queryTaskInScope(input: {
-      userId: string;
-      workspaceId: string;
-      taskId?: string;
-      blobId?: string;
-    }) {
-      if (input.userId !== 'u1') return null;
-      return {
-        id: input.taskId ?? input.blobId,
-        status: 'finished',
-        userId: input.userId,
-        workspaceId: input.workspaceId,
-      };
-    },
-    async queryTask(
-      userId: string,
-      workspaceId: string,
-      taskId?: string,
-      blobId?: string
-    ) {
-      if (userId !== 'u1') return null;
-      return { id: taskId ?? blobId, status: 'finished', userId, workspaceId };
-    },
-  } as unknown as CopilotTranscriptionReader;
-  const retry = {
-    async retryTask(userId: string, workspaceId: string, taskId: string) {
-      return { id: taskId, status: 'running', userId, workspaceId };
-    },
-  } as unknown as CopilotTranscriptionRetryService;
-  new CopilotTranscriptRealtimeProvider(access, transcript, retry, registry, {
-    copilotEnabled: () => true,
-  } as never).onModuleInit();
-
-  t.deepEqual(
-    await registry.getRequest('copilot.transcript.task.get').handle(user, {
-      workspaceId: 'space',
-      taskId: 'task',
-    }),
-    {
-      task: {
-        id: 'task',
-        status: 'finished',
-        userId: 'u1',
-        workspaceId: 'space',
-      },
-    }
-  );
-  t.deepEqual(
-    await registry.getRequest('copilot.transcript.task.retry').handle(user, {
-      workspaceId: 'space',
-      taskId: 'task',
-    }),
-    {
-      task: {
-        id: 'task',
-        status: 'running',
-        userId: 'u1',
-        workspaceId: 'space',
-      },
-    }
-  );
-  await registry
-    .getTopic('copilot.transcript.task.changed')
-    .authorize(user, { workspaceId: 'space', taskId: 'task' });
-  await t.throwsAsync(
-    registry.getTopic('copilot.transcript.task.changed').authorize(
-      { ...user, id: 'u2' },
-      {
-        workspaceId: 'space',
-        taskId: 'task',
-      }
-    ),
-    { message: /not found/i }
-  );
-  t.deepEqual(assertions, [
-    {
-      userId: 'u1',
-      workspaceId: 'space',
-      action: 'Workspace.Copilot',
-      taskId: 'task',
-      blobId: undefined,
-    },
-    {
-      userId: 'u1',
-      workspaceId: 'space',
-      action: 'Workspace.Copilot',
-      taskId: 'task',
-    },
-    {
-      userId: 'u1',
-      workspaceId: 'space',
-      action: 'Workspace.Copilot',
-      taskId: 'task',
-    },
-    {
-      userId: 'u2',
-      workspaceId: 'space',
-      action: 'Workspace.Copilot',
-      taskId: 'task',
-    },
-  ]);
 });
 
 test('publisher emits realtime event with shared input key', t => {

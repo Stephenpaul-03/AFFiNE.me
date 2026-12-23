@@ -1,7 +1,6 @@
 import '@affine/core/bootstrap/network';
 import './setup';
 
-import { Telemetry } from '@affine/core/components/telemetry';
 import { bindNativeDBApis } from '@affine/nbstore/sqlite';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -16,7 +15,6 @@ function mountApp() {
   const root = document.getElementById('app')!;
   createRoot(root).render(
     <StrictMode>
-      <Telemetry />
       <App />
     </StrictMode>
   );

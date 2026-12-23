@@ -11,8 +11,6 @@ mod auth;
 mod copilot;
 mod file;
 mod napi;
-mod payment;
-use payment::PaymentRuntimeConfigFile;
 mod store;
 mod types;
 pub use admin::{AppConfigDescriptor, app_config_descriptors, validate_app_config_value};
@@ -34,8 +32,7 @@ use store::{
 use store::{app_config_from_flat_overrides, app_config_value_from_flat_overrides};
 pub(crate) use types::{
   AuthRuntimeConfig, BackendRuntimeConfig, Deployment, InviteQuotaConfig, OAuthProviderRuntimeConfig,
-  PaymentProductConfig, PaymentRuntimeConfig, RedisRuntimeConfig, RevenueCatRuntimeConfig, SearchRuntimeConfig,
-  StripeRuntimeConfig,
+  RedisRuntimeConfig, SearchRuntimeConfig,
 };
 
 use crate::llm::byok::ByokPolicy;
@@ -83,7 +80,6 @@ impl BackendRuntimeConfig {
         .unwrap_or_default(),
       search: app_config.indexer.map(Into::into).unwrap_or_default(),
       redis: RedisRuntimeConfig::from_sources(app_config.redis.take())?,
-      payment: PaymentRuntimeConfig::from_file(app_config.payment.take()),
     }
     .validated()
   }
@@ -130,23 +126,16 @@ impl BackendRuntimeConfig {
         .map(Into::into)
         .unwrap_or_else(|| self.search.clone()),
       redis: RedisRuntimeConfig::from_sources(app_config.redis.take())?.or_else(|| self.redis.clone()),
-      payment: app_config
-        .payment
-        .take()
-        .map(PaymentRuntimeConfig::from_file_value)
-        .unwrap_or_else(|| self.payment.clone()),
     }
     .validated()
   }
 
-  fn validated(self) -> RuntimeResult<Self> {
-    if self.copilot.enabled && self.copilot.byok.enabled && self.private_key.is_empty() {
-      return Err(RuntimeError::invalid_state(
-        "stable crypto.privateKey is required when persistent BYOK is enabled",
-      ));
-    }
-    validate_copilot_config(&self.copilot)?;
-    self.payment.validate()?;
+  fn validated(mut self) -> RuntimeResult<Self> {
+    // The upstream hosted AI is not part of this local-only application.
+    // Legacy configuration must not reactivate it.
+    self.copilot = CopilotRuntimeConfig::default();
+    self.copilot.byok.enabled = false;
+    self.copilot.byok.allowed_providers.clear();
     if self.search.provider != "embedded" && self.search.endpoint.is_empty() {
       return Err(RuntimeError::config("remote search provider requires an endpoint"));
     }
@@ -175,7 +164,6 @@ struct AppConfigFile {
   copilot: Option<CopilotRuntimeConfigFile>,
   indexer: Option<SearchRuntimeConfigFile>,
   redis: Option<RedisRuntimeConfigFile>,
-  payment: Option<PaymentRuntimeConfigFile>,
 }
 
 #[derive(Deserialize, serde::Serialize, schemars::JsonSchema)]

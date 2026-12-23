@@ -19,7 +19,6 @@ mod gate;
 mod housekeeping;
 mod invalidation;
 mod lifecycle;
-mod payment;
 mod permission;
 mod quota_read_cache;
 mod role;
@@ -127,8 +126,7 @@ pub struct BackendRuntime {
   invalidation: Arc<Mutex<Option<Arc<invalidation::InvalidationRuntime>>>>,
   invalidation_events: invalidation::InvalidationEvents,
   quota_read_cache: Arc<Mutex<Option<Arc<quota_read_cache::QuotaReadCache>>>>,
-  payment: Arc<Mutex<Option<Arc<payment::PaymentRuntime>>>>,
-  license_health_worker: Arc<Mutex<Option<entitlement::LicenseHealthWorker>>>,
+
 }
 
 #[napi_derive::napi]
@@ -163,8 +161,7 @@ impl BackendRuntime {
       invalidation: Arc::new(Mutex::new(None)),
       invalidation_events: invalidation::InvalidationEvents::from_threadsafe_function(invalidation_events),
       quota_read_cache: Arc::new(Mutex::new(None)),
-      payment: Arc::new(Mutex::new(None)),
-      license_health_worker: Arc::new(Mutex::new(None)),
+
     })
   }
 
@@ -256,23 +253,15 @@ impl BackendRuntime {
     Ok(())
   }
 
-  async fn payment_runtime(&self) -> Result<Arc<payment::PaymentRuntime>> {
-    self
-      .payment
-      .lock()
-      .await
-      .as_ref()
-      .cloned()
-      .ok_or_else(|| napi_error("payment_runtime_not_ready"))
-  }
+
 }
 
 impl BackendRuntime {
   async fn apply_embedding_health(&self, pool: PgPool, mut health: EmbeddingHealth) -> RuntimeResult<()> {
-    if self.script_mode {
+    if self.script_mode || !self.config()?.copilot.enabled {
       health.enabled = false;
       health.state = "disabled".to_string();
-      health.reason = Some("script_runtime".to_string());
+      health.reason = Some("hosted_ai_disabled".to_string());
       health.worker_running = false;
     } else if health.enabled {
       let mut service = self.embedding.lock().await;

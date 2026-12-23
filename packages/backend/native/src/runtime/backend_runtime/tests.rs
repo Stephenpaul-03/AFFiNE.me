@@ -296,9 +296,7 @@ async fn failed_start_rolls_back_resources_and_can_restart() -> AnyResult<()> {
       .map_err(|error| anyhow!(error.to_string()))?
       .started
   );
-  assert!(runtime.license_health_worker.lock().await.is_some());
   runtime.stop().await.map_err(|error| anyhow!(error.to_string()))?;
-  assert!(runtime.license_health_worker.lock().await.is_none());
   Ok(())
 }
 
@@ -409,7 +407,7 @@ pub(super) async fn runtime_from_database_url() -> AnyResult<Option<BackendRunti
       copilot: Default::default(),
       search: Default::default(),
       redis: Default::default(),
-      payment: Default::default(),
+
     }))),
     config_reload: Arc::new(Mutex::new(())),
     pool: Arc::new(Mutex::new(Some(pool))),
@@ -424,8 +422,7 @@ pub(super) async fn runtime_from_database_url() -> AnyResult<Option<BackendRunti
     blob_access: Arc::new(Mutex::new(None)),
     invalidation: Arc::new(Mutex::new(None)),
     quota_read_cache: Arc::new(Mutex::new(None)),
-    payment: Arc::new(Mutex::new(None)),
-    license_health_worker: Arc::new(Mutex::new(None)),
+
   }))
 }
 
@@ -609,8 +606,7 @@ async fn runtime_gate_sql_semantics_are_atomic_and_ttl_bound() {
       blob_access: Arc::new(Mutex::new(None)),
       invalidation: Arc::new(Mutex::new(None)),
       quota_read_cache: Arc::new(Mutex::new(None)),
-      payment: Arc::new(Mutex::new(None)),
-      license_health_worker: Arc::new(Mutex::new(None)),
+
     };
     tasks.push(tokio::spawn(async move {
       runtime
