@@ -1,10 +1,14 @@
+import { AIIntelligenceSettings } from '@affine/core/components/settings/ai-intelligence';
+import { StorageSyncSettings } from '@affine/core/components/settings/storage-sync';
 import { UserFeatureService } from '@affine/core/modules/cloud/services/user-feature';
 import type { SettingTab } from '@affine/core/modules/dialogs/constant';
 import { FeatureFlagService } from '@affine/core/modules/feature-flag';
 import { MeetingSettingsService } from '@affine/core/modules/media/services/meeting-settings';
 import { useI18n } from '@affine/i18n';
 import {
+  AiOutlineIcon,
   AppearanceIcon,
+  CloudWorkspaceIcon,
   ExperimentIcon,
   FolderIcon,
   InformationIcon,
@@ -21,13 +25,10 @@ import type { SettingSidebarItem, SettingState } from '../types';
 import { AboutAffine } from './about';
 import { AppearanceSettings } from './appearance';
 import { BackupSettingPanel } from './backup';
-import { BillingSettings } from './billing';
 import { EditorSettings } from './editor';
 import { ExperimentalFeatures } from './experimental-features';
-import { PaymentIcon, UpgradeIcon } from './icons';
 import { MeetingsSettings } from './meetings';
 import { NotificationSettings } from './notifications';
-import { AFFiNEPricingPlans } from './plans';
 import { Shortcuts } from './shortcuts';
 
 export type GeneralSettingList = SettingSidebarItem[];
@@ -49,16 +50,9 @@ export const useGeneralSettingList = (): GeneralSettingList => {
   });
   const status = useLiveData(authService.session.status$);
   const loggedIn = status === 'authenticated';
-  const hasPaymentFeature = useLiveData(
-    serverService.server.features$.map(f => f?.payment)
-  );
   const enableEditorSettings = useLiveData(
     featureFlagService.flags.enable_editor_settings.$
   );
-  const hideCloudSurfaces = useLiveData(
-    featureFlagService.flags.hide_cloud_surfaces.$
-  );
-
   useEffect(() => {
     userFeatureService.userFeature.revalidate();
   }, [userFeatureService]);
@@ -111,25 +105,6 @@ export const useGeneralSettingList = (): GeneralSettingList => {
       });
     }
 
-    if (hasPaymentFeature) {
-      if (!hideCloudSurfaces) {
-        settings.splice(4, 0, {
-          key: 'plans',
-          title: t['com.affine.payment.title'](),
-          icon: <UpgradeIcon />,
-          testId: 'plans-panel-trigger',
-        });
-      }
-      if (loggedIn) {
-        settings.splice(4, 0, {
-          key: 'billing',
-          title: t['com.affine.payment.billing-setting.title'](),
-          icon: <PaymentIcon />,
-          testId: 'billing-panel-trigger',
-        });
-      }
-    }
-
     if (BUILD_CONFIG.isElectron) {
       settings.push({
         key: 'backup',
@@ -140,6 +115,18 @@ export const useGeneralSettingList = (): GeneralSettingList => {
     }
 
     settings.push(
+      {
+        key: 'storage-sync',
+        title: 'Storage & Sync',
+        icon: <CloudWorkspaceIcon />,
+        testId: 'storage-sync-panel-trigger',
+      },
+      {
+        key: 'ai-intelligence',
+        title: 'AI & Intelligence',
+        icon: <AiOutlineIcon />,
+        testId: 'ai-intelligence-panel-trigger',
+      },
       {
         key: 'experimental-features',
         title: t['com.affine.settings.workspace.experimental-features'](),
@@ -159,8 +146,6 @@ export const useGeneralSettingList = (): GeneralSettingList => {
     loggedIn,
     enableEditorSettings,
     meetingSettings?.enabled,
-    hasPaymentFeature,
-    hideCloudSurfaces,
   ]);
 };
 
@@ -171,11 +156,14 @@ interface GeneralSettingProps {
 
 export const GeneralSetting = ({
   activeTab,
-  onChangeSettingState,
 }: GeneralSettingProps) => {
   switch (activeTab) {
     case 'shortcuts':
       return <Shortcuts />;
+    case 'ai-intelligence':
+      return <AIIntelligenceSettings />;
+    case 'storage-sync':
+      return <StorageSyncSettings />;
     case 'notifications':
       return <NotificationSettings />;
     case 'editor':
@@ -186,10 +174,6 @@ export const GeneralSetting = ({
       return <MeetingsSettings />;
     case 'about':
       return <AboutAffine />;
-    case 'plans':
-      return <AFFiNEPricingPlans />;
-    case 'billing':
-      return <BillingSettings onChangeSettingState={onChangeSettingState} />;
     case 'experimental-features':
       return <ExperimentalFeatures />;
     case 'backup':

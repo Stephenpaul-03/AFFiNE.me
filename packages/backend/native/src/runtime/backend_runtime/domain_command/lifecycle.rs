@@ -18,7 +18,6 @@ pub(super) async fn apply(
   workspace_id: String,
   doc_id: String,
   lifecycle: DocLifecycle,
-  embedding_schema_ready: bool,
 ) -> RuntimeResult<Value> {
   if workspace_id == doc_id {
     return Err(RuntimeError::invalid_input("doc_is_workspace"));
@@ -71,7 +70,7 @@ pub(super) async fn apply(
     .execute(&mut **transaction)
     .await
     .map_err(|error| RuntimeError::database("persist workspace root lifecycle update", error))?;
-  invalidate_doc_blob_projection(transaction, &workspace_id, &workspace_id, embedding_schema_ready).await?;
+  invalidate_doc_blob_projection(transaction, &workspace_id, &workspace_id).await?;
 
   if matches!(lifecycle, DocLifecycle::Delete) {
     delete_doc_rows(transaction, &workspace_id, &doc_id).await?;
@@ -96,7 +95,6 @@ pub(super) async fn append_root_update(
   workspace_id: String,
   encoded_update: String,
   expected_permission_generation: Option<i64>,
-  embedding_schema_ready: bool,
 ) -> RuntimeResult<Value> {
   lock_workspace_storage_shared(transaction, &workspace_id).await?;
   lock_workspace_doc_update(transaction, &workspace_id, &workspace_id).await?;
@@ -173,7 +171,7 @@ pub(super) async fn append_root_update(
       .await
       .map_err(|error| RuntimeError::database("append canonical root update", error))?;
   }
-  invalidate_doc_blob_projection(transaction, &workspace_id, &workspace_id, embedding_schema_ready).await?;
+  invalidate_doc_blob_projection(transaction, &workspace_id, &workspace_id).await?;
   Ok(json!({ "timestamp": timestamp }))
 }
 
@@ -448,7 +446,6 @@ mod tests {
       workspace_id.clone(),
       BASE64.encode(root),
       None,
-      true,
     )
     .await
     .unwrap();
@@ -490,7 +487,6 @@ mod tests {
         racing_workspace_id,
         racing_doc_id,
         DocLifecycle::Trash,
-        true,
       )
       .await
       .unwrap();
@@ -513,7 +509,6 @@ mod tests {
       workspace_id.clone(),
       doc_id.clone(),
       DocLifecycle::Restore,
-      true,
     )
     .await;
     assert!(restore.is_err());
@@ -527,7 +522,6 @@ mod tests {
       workspace_id.clone(),
       doc_id,
       DocLifecycle::Delete,
-      true,
     )
     .await
     .unwrap();

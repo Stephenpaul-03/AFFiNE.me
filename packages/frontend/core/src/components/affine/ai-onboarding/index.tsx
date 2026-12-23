@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 
-import { useEnableAI } from '../../hooks/affine/use-enable-ai';
+import { useEnableOfficialAI } from '../../hooks/affine/use-enable-ai';
 import { AIOnboardingEdgeless } from './edgeless.dialog';
 import { AIOnboardingLocal } from './local.dialog';
 import { AIOnboardingType } from './type';
@@ -27,7 +27,7 @@ const useDismiss = (key: AIOnboardingType) => {
 
 export const WorkspaceAIOnboarding = () => {
   const [dismissLocal] = useDismiss(AIOnboardingType.LOCAL);
-  const enableAI = useEnableAI();
+  const enableAI = useEnableOfficialAI();
 
   return (
     <Suspense>
@@ -38,7 +38,7 @@ export const WorkspaceAIOnboarding = () => {
 
 export const PageAIOnboarding = () => {
   const [dismissEdgeless] = useDismiss(AIOnboardingType.EDGELESS);
-  const enableAI = useEnableAI();
+  const enableAI = useEnableOfficialAI();
 
   return (
     <Suspense>

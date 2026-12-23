@@ -126,12 +126,14 @@ export class DesktopApiService extends Service {
 
         let targetServer;
         if (server) {
-          targetServer = await serversService.addOrGetServerByBaseUrl(server);
+          targetServer = serversService.getServerByBaseUrl(server);
         } else {
           targetServer = defaultServerService.server;
         }
-        if (!targetServer) {
-          throw new Error('AFFiNE Cloud server not found');
+        if (!targetServer?.storageEnabled) {
+          throw new Error(
+            'Enable this server in Storage & Sync before signing in.'
+          );
         }
         const authService = targetServer.scope.get(AuthService);
 

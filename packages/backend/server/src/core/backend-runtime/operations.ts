@@ -42,42 +42,8 @@ export function backendRuntimeErrorCode(error: unknown) {
 export class BackendRuntimeCoreOperations {
   constructor(protected readonly runtime: RuntimeInstance) {}
 
-  stripeEnabled() {
-    return this.runtime.stripeEnabled();
-  }
-
-  paymentEnabled() {
-    return this.runtime.paymentEnabled();
-  }
-
-  copilotEnabled() {
-    return this.runtime.copilotEnabled();
-  }
-
   nodeCryptoPrivateKey() {
     return this.runtime.nodeCryptoPrivateKey();
-  }
-
-  executePaymentCommandV1<T = unknown>(input: Record<string, unknown>) {
-    return this.measured('executePaymentCommandV1', runtime =>
-      runtime.executePaymentCommandV1(input)
-    ) as Promise<T>;
-  }
-
-  createPaymentCustomerPortalV1(
-    ...args: Parameters<RuntimeInstance['createPaymentCustomerPortalV1']>
-  ) {
-    return this.measured('createPaymentCustomerPortalV1', runtime =>
-      runtime.createPaymentCustomerPortalV1(...args)
-    );
-  }
-
-  createLicenseCustomerPortalV1(
-    ...args: Parameters<RuntimeInstance['createLicenseCustomerPortalV1']>
-  ) {
-    return this.measured('createLicenseCustomerPortalV1', runtime =>
-      runtime.createLicenseCustomerPortalV1(...args)
-    );
   }
 
   executeAuthSessionCommandV1<T = unknown>(input: Record<string, unknown>) {
@@ -106,22 +72,6 @@ export class BackendRuntimeCoreOperations {
     );
   }
 
-  capturePaymentWebhookV1(
-    provider: string,
-    rawBody: Buffer,
-    authorization: string
-  ) {
-    return this.measured('capturePaymentWebhookV1', runtime =>
-      runtime.capturePaymentWebhookV1(provider, rawBody, authorization)
-    );
-  }
-
-  paymentProviderNamespacesV1() {
-    return this.measured('paymentProviderNamespacesV1', runtime =>
-      runtime.paymentProviderNamespacesV1()
-    );
-  }
-
   upsertAdminGrantV1(
     input: Parameters<RuntimeInstance['upsertAdminGrantV1']>[0]
   ) {
@@ -135,84 +85,6 @@ export class BackendRuntimeCoreOperations {
   ) {
     return this.measured('revokeAdminGrantV1', runtime =>
       runtime.revokeAdminGrantV1(...args)
-    );
-  }
-
-  installTeamLicenseFileV1(
-    ...args: Parameters<RuntimeInstance['installTeamLicenseFileV1']>
-  ) {
-    return this.measured('installTeamLicenseFileV1', runtime =>
-      runtime.installTeamLicenseFileV1(...args)
-    );
-  }
-
-  getInstalledLicenseV1(
-    ...args: Parameters<RuntimeInstance['getInstalledLicenseV1']>
-  ) {
-    return this.measured('getInstalledLicenseV1', runtime =>
-      runtime.getInstalledLicenseV1(...args)
-    );
-  }
-
-  activateTeamLicenseV1(
-    ...args: Parameters<RuntimeInstance['activateTeamLicenseV1']>
-  ) {
-    return this.measured('activateTeamLicenseV1', runtime =>
-      runtime.activateTeamLicenseV1(...args)
-    );
-  }
-
-  removeTeamLicenseV1(
-    ...args: Parameters<RuntimeInstance['removeTeamLicenseV1']>
-  ) {
-    return this.measured('removeTeamLicenseV1', runtime =>
-      runtime.removeTeamLicenseV1(...args)
-    );
-  }
-
-  updateTeamLicenseRecurringV1(
-    ...args: Parameters<RuntimeInstance['updateTeamLicenseRecurringV1']>
-  ) {
-    return this.measured('updateTeamLicenseRecurringV1', runtime =>
-      runtime.updateTeamLicenseRecurringV1(...args)
-    );
-  }
-
-  createTeamLicensePortalV1(
-    ...args: Parameters<RuntimeInstance['createTeamLicensePortalV1']>
-  ) {
-    return this.measured('createTeamLicensePortalV1', runtime =>
-      runtime.createTeamLicensePortalV1(...args)
-    );
-  }
-
-  updateTeamLicenseSeatsV1(
-    ...args: Parameters<RuntimeInstance['updateTeamLicenseSeatsV1']>
-  ) {
-    return this.measured('updateTeamLicenseSeatsV1', runtime =>
-      runtime.updateTeamLicenseSeatsV1(...args)
-    );
-  }
-
-  checkLicensesV1(...args: Parameters<RuntimeInstance['checkLicensesV1']>) {
-    return this.measured('checkLicensesV1', runtime =>
-      runtime.checkLicensesV1(...args)
-    );
-  }
-
-  getByokEntitlementV1(
-    ...args: Parameters<RuntimeInstance['getByokEntitlementV1']>
-  ) {
-    return this.measured('getByokEntitlementV1', runtime =>
-      runtime.getByokEntitlementV1(...args)
-    );
-  }
-
-  hasAiEntitlementV1(
-    ...args: Parameters<RuntimeInstance['hasAiEntitlementV1']>
-  ) {
-    return this.measured('hasAiEntitlementV1', runtime =>
-      runtime.hasAiEntitlementV1(...args)
     );
   }
 

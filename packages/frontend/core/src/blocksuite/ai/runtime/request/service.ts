@@ -353,6 +353,26 @@ export class AIRequestService {
   }
 }
 
+export type AIRequestRuntime = Pick<
+  AIRequestService,
+  | 'actionEvents$'
+  | 'activateEditor'
+  | 'cleanupSessions'
+  | 'createSessionWithHistory'
+  | 'executeAction'
+  | 'forkChat'
+  | 'getActiveEditorContext'
+  | 'getRecentSessions'
+  | 'getSession'
+  | 'getSessions'
+  | 'histories'
+  | 'isReady'
+  | 'reportLastAction'
+  | 'setActiveEditorFactory'
+  | 'updateSession'
+  | 'waitForSelectedSources'
+> & { readonly local?: boolean };
+
 export function createAIRequestService(
   gql: <Query extends GraphQLQuery>(
     options: QueryOptions<Query>

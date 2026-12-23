@@ -87,13 +87,17 @@ export class AuthService extends Service {
   }
 
   private onApplicationFocused() {
-    this.session.revalidate();
+    if (this.serverService.server.storageEnabled) this.session.revalidate();
   }
 
   private subscribeProfile() {
     this.profileSubscription?.unsubscribe();
     this.profileSubscription = undefined;
-    if (!this.session.account$.value) return;
+    if (
+      !this.serverService.server.storageEnabled ||
+      !this.session.account$.value
+    )
+      return;
     this.profileSubscription = this.nbstoreService.realtime
       .subscribe('user.profile.changed', {})
       .subscribe({

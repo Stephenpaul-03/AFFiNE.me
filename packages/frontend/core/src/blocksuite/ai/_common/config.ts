@@ -18,7 +18,6 @@ import {
   MakeItRealIcon,
   MindmapIcon,
   PenIcon,
-  PresentationIcon,
   SearchIcon,
   SelectionIcon,
   ShorterIcon,
@@ -42,7 +41,6 @@ import { getEdgelessCopilotWidget } from '../utils/get-edgeless-copilot-widget';
 import {
   AIImageIconWithAnimation,
   AIPenIconWithAnimation,
-  AIPresentationIconWithAnimation,
   AIStarIconWithAnimation,
   MakeItRealIconWithAnimation,
 } from './icons';
@@ -241,6 +239,7 @@ const ReviewImageAIGroup: AIItemGroupConfig = {
     {
       name: 'Explain this image',
       testId: 'action-explain-image',
+      requiresOfficialAI: true,
       icon: PenIcon(),
       showWhen: imageBlockShowWhen,
       handler: actionToHandler('explainImage', AIStarIconWithAnimation),
@@ -338,6 +337,7 @@ const GenerateFromTextAIGroup: AIItemGroupConfig = {
     {
       name: 'Generate an image',
       testId: 'action-generate-image',
+      requiresOfficialAI: true,
       icon: ImageIcon(),
       showWhen: textBlockShowWhen,
       handler: actionToHandler('createImage', AIImageIconWithAnimation),
@@ -345,21 +345,15 @@ const GenerateFromTextAIGroup: AIItemGroupConfig = {
     {
       name: 'Brainstorm ideas with mind map',
       testId: 'action-brainstorm-mindmap',
+      requiresOfficialAI: true,
       icon: MindmapIcon(),
       showWhen: textBlockShowWhen,
       handler: actionToHandler('brainstormMindmap', AIPenIconWithAnimation),
     },
     {
-      name: 'Generate presentation',
-      testId: 'action-generate-presentation',
-      icon: PresentationIcon(),
-      showWhen: textBlockShowWhen,
-      handler: actionToHandler('createSlides', AIPresentationIconWithAnimation),
-      beta: true,
-    },
-    {
       name: 'Make it real',
       testId: 'action-make-it-real',
+      requiresOfficialAI: true,
       icon: MakeItRealIcon(),
       beta: true,
       showWhen: textBlockShowWhen,
@@ -415,6 +409,7 @@ export function buildAIImageItemGroups(): AIItemGroupConfig[] {
         {
           name: 'Explain this image',
           testId: 'action-explain-image',
+          requiresOfficialAI: true,
           icon: ImageIcon(),
           showWhen: () => true,
           handler: actionToHandler(
@@ -432,6 +427,7 @@ export function buildAIImageItemGroups(): AIItemGroupConfig[] {
         {
           name: 'Generate an image',
           testId: 'action-generate-image',
+          requiresOfficialAI: true,
           icon: ImageIcon(),
           showWhen: () => true,
           handler: actionToHandler(
@@ -449,6 +445,7 @@ export function buildAIImageItemGroups(): AIItemGroupConfig[] {
         {
           name: 'Image processing',
           testId: 'action-image-processing',
+          requiresOfficialAI: true,
           icon: ImageIcon(),
           showWhen: () => true,
           subItem: createImageProcessingSubItem(blockActionTrackerOptions),
@@ -458,6 +455,7 @@ export function buildAIImageItemGroups(): AIItemGroupConfig[] {
         {
           name: 'AI image filter',
           testId: 'action-ai-image-filter',
+          requiresOfficialAI: true,
           icon: ImproveWritingIcon(),
           showWhen: () => true,
           subItem: createImageFilterSubItem(blockActionTrackerOptions),
@@ -467,6 +465,7 @@ export function buildAIImageItemGroups(): AIItemGroupConfig[] {
         {
           name: 'Generate a caption',
           testId: 'action-generate-caption',
+          requiresOfficialAI: true,
           icon: PenIcon(),
           showWhen: () => true,
           beta: true,

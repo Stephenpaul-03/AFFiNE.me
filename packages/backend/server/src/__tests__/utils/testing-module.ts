@@ -143,14 +143,7 @@ export async function createTestingModule(
         },
       },
     },
-    copilot: {
-      enabled: true,
-      storage: {
-        provider: 'assetpack',
-        bucket: 'copilot',
-        config: { path: runtimeConfig.storagePath },
-      },
-    },
+
   });
 
   const testingModule = module as TestingModule;

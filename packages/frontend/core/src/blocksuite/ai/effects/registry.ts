@@ -1,6 +1,5 @@
 export const sharedEffectElementTags = [
   'ai-error-wrapper',
-  'ai-slides-renderer',
   'ai-answer-wrapper',
   'chat-content-images',
   'chat-content-pure-text',
@@ -71,7 +70,6 @@ export const appEffectElementTags = [
   'action-image',
   'action-make-real',
   'action-mindmap',
-  'action-slides',
   'action-text',
   'ai-loading',
   'ai-chat-content',

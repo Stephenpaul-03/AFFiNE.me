@@ -1,3 +1,4 @@
+import '@affine/core/bootstrap/network-worker';
 import './setup-worker';
 
 import { MessagePortAuthProvider } from '@affine/mobile-shared/auth/channel';

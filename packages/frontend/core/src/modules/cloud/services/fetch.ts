@@ -30,6 +30,9 @@ export class FetchService extends Service {
    * fetch with custom custom timeout and error handling.
    */
   fetch = async (input: string, init?: FetchInit): Promise<Response> => {
+    if (!this.serverService.server.storageEnabled) {
+      throw new Error('This server is disabled in Storage & Sync settings.');
+    }
     logger.debug('fetch', input);
     const externalSignal = init?.signal;
     if (externalSignal?.aborted) {

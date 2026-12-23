@@ -2,7 +2,7 @@ import type { SerializedXYWH } from '@blocksuite/affine/global/gfx';
 import type { MindmapStyle } from '@blocksuite/affine/model';
 import type { GfxModel } from '@blocksuite/affine/std/gfx';
 
-import type { TemplateImage } from '../slides/template';
+type TemplateImage = { id: string; url: string };
 
 export interface ContextValue {
   selectedElements?: GfxModel[];

@@ -67,7 +67,7 @@ export class StorageRuntimeProvider
 
   @OnEvent('config.changed')
   async onConfigChanged({ updates }: Events['config.changed']) {
-    if (!('storages' in updates) && !('storage' in (updates.copilot ?? {}))) {
+    if (!('storages' in updates)) {
       return;
     }
     try {

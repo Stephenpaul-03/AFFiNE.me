@@ -36,28 +36,9 @@ function createRawSource(compiler: CompilerLike, source: string) {
   return new RawSource(source);
 }
 
-export const getPublicPath = (BUILD_CONFIG: BUILD_CONFIG_TYPE) => {
-  const { BUILD_TYPE } = process.env;
-  if (typeof process.env.PUBLIC_PATH === 'string') {
-    return process.env.PUBLIC_PATH;
-  }
-
-  if (
-    BUILD_CONFIG.debug ||
-    BUILD_CONFIG.distribution === 'desktop' ||
-    BUILD_CONFIG.distribution === 'ios' ||
-    BUILD_CONFIG.distribution === 'android'
-  ) {
-    return '/';
-  }
-
-  const domain =
-    BUILD_TYPE === 'stable'
-      ? 'prod.affineassets.com'
-      : BUILD_TYPE === 'beta'
-        ? 'beta.affineassets.com'
-        : 'dev.affineassets.com';
-  return `https://${domain}/${process.env.RELEASE_ASSET_PREFIX ?? ''}`;
+export const getPublicPath = (_config: BUILD_CONFIG_TYPE) => {
+  const path = process.env.PUBLIC_PATH ?? '/';
+  return /^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(path) ? path : '/';
 };
 
 const DESCRIPTION = `There can be more than Notion and Miro. AFFiNE is a next-gen knowledge base that brings planning, sorting and creating all together.`;

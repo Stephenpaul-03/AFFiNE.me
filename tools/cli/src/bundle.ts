@@ -275,7 +275,16 @@ export class BundleCommand extends PackageCommand {
     }
 
     const serverConfig = merge({}, DEFAULT_DEV_SERVER_CONFIG, devServerConfig);
-    if (devServerConfig?.proxy) {
+    if (pkg.name === '@affine/electron-renderer') {
+      // The desktop renderer is a local asset server, not a cloud API proxy.
+      serverConfig.host = 'localhost';
+      serverConfig.port = 8080;
+      serverConfig.client = {
+        ...(serverConfig.client || {}),
+        webSocketURL: 'ws://localhost:8080/ws',
+      };
+      serverConfig.proxy = [];
+    } else if (devServerConfig?.proxy) {
       serverConfig.proxy = devServerConfig.proxy;
     }
 

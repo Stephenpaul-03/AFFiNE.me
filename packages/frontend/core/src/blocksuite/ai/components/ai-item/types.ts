@@ -21,6 +21,7 @@ export interface AIItemConfig {
   subItemOffset?: [number, number];
   handler?: (host: EditorHost) => void;
   beta?: boolean;
+  requiresOfficialAI?: boolean;
 }
 
 export interface AISubItemConfig {

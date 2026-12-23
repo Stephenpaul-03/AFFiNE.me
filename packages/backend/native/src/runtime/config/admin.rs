@@ -4,20 +4,18 @@ use schemars::generate::SchemaSettings;
 use serde_json::{Value, from_value, json, to_value};
 
 use super::{
-  AuthConfigFile, CopilotRuntimeConfig, CopilotRuntimeConfigFile, CryptoConfigFile, MANAGED_PROFILE_REQUIREMENTS,
-  OAuthProviderConfigFile, PaymentRuntimeConfigFile, RedisRuntimeConfigFile, RuntimeError, SUPPORTED_BYOK_PROVIDERS,
-  SearchRuntimeConfigFile, auth_limit, insert_flat_override, valid_search_endpoint, validate_copilot_config,
+  AuthConfigFile, CryptoConfigFile,
+  OAuthProviderConfigFile, RedisRuntimeConfigFile, RuntimeError,
+  SearchRuntimeConfigFile, auth_limit, insert_flat_override, valid_search_endpoint,
 };
 use crate::runtime::object_storage::{
   StorageBackendConfig, default_storage_provider_config, storage_provider_schema, types::StorageProviderConfig,
 };
 
 const AUTH_MODULE: &str = "auth";
-const COPILOT_MODULE: &str = "copilot";
 const CRYPTO_MODULE: &str = "crypto";
 const INDEXER_MODULE: &str = "indexer";
 const OAUTH_MODULE: &str = "oauth";
-const PAYMENT_MODULE: &str = "payment";
 const REDIS_MODULE: &str = "redis";
 const STORAGES_MODULE: &str = "storages";
 
@@ -54,98 +52,6 @@ fn field<'a>(root: &'a Value, key: &str) -> &'a Value {
   current
 }
 
-fn descriptors() -> Vec<AppConfigDescriptor> {
-  let defaults = to_value(CopilotRuntimeConfigFile::default()).expect("copilot defaults should serialize");
-  let root = to_value(
-    SchemaSettings::draft07()
-      .into_generator()
-      .into_root_schema_for::<CopilotRuntimeConfigFile>(),
-  )
-  .expect("copilot schema should serialize");
-  let definitions = root.get("$defs").or_else(|| root.get("definitions"));
-  [
-    (
-      "enabled",
-      "Enable AI features. Workspace owners configure provider keys in Workspace Settings → Integrations → AI BYOK.",
-      false,
-    ),
-    (
-      "byok.enabled",
-      "Allow workspace owners and admins to configure AI provider keys through AI BYOK.",
-      false,
-    ),
-    (
-      "byok.allowedProviders",
-      "AI providers that workspace owners and admins may add through AI BYOK.",
-      false,
-    ),
-    (
-      "byok.allowCustomEndpoint",
-      "Allow AI BYOK keys to use a custom provider endpoint.",
-      false,
-    ),
-    (
-      "byok.allowPrivateEndpoint",
-      "Whether workspace BYOK custom endpoints may resolve to private network targets. Enabling this allows workspace \
-       owners and admins to send provider probe requests to the private network.",
-      false,
-    ),
-    ("providers.profiles", "The profile list for copilot providers.", true),
-  ]
-  .into_iter()
-  .map(|(key, description, internal)| {
-    let pointer = format!("/{}", key.replace('.', "/"));
-    let mut schema = field(&root, key).clone();
-    if let Some(definitions) = definitions {
-      let name = if root.get("$defs").is_some() {
-        "$defs"
-      } else {
-        "definitions"
-      };
-      schema[name] = definitions.clone();
-    }
-    if key == "byok.allowedProviders" {
-      schema["items"]["enum"] = json!(SUPPORTED_BYOK_PROVIDERS);
-    }
-    if key == "providers.profiles" {
-      let profile = &mut schema["definitions"]["CopilotManagedProfileConfigFile"];
-      let requirements = MANAGED_PROFILE_REQUIREMENTS
-        .iter()
-        .map(|(provider, fields)| {
-          let properties = fields
-            .iter()
-            .map(|field| ((*field).to_string(), json!({ "type": "string", "pattern": "\\S" })))
-            .collect::<serde_json::Map<_, _>>();
-          json!({
-            "if": { "properties": { "type": { "const": provider } }, "required": ["type"] },
-            "then": { "properties": { "config": { "required": fields, "properties": properties } } }
-          })
-        })
-        .collect::<Vec<_>>();
-      profile["allOf"] = json!([{
-        "if": { "properties": { "enabled": { "const": false } }, "required": ["enabled"] },
-        "else": { "allOf": requirements }
-      }]);
-    }
-    AppConfigDescriptor {
-      key: key.to_string(),
-      description: description.to_string(),
-      default_value: defaults.pointer(&pointer).expect("copilot default field").clone(),
-      schema,
-      internal,
-      env_name: None,
-      env_type: None,
-      link: None,
-    }
-  })
-  .chain(std::iter::once(storage_descriptor(
-    "storage",
-    "copilot",
-    "The config for the storage provider.",
-  )))
-  .collect()
-}
-
 fn storage_descriptor(key: &str, bucket: &str, description: &str) -> AppConfigDescriptor {
   AppConfigDescriptor {
     key: key.to_string(),
@@ -168,45 +74,6 @@ fn storage_descriptors() -> Vec<AppConfigDescriptor> {
       "The config of storage for all uploaded blobs(images, videos, etc.).",
     ),
   ]
-}
-
-fn payment_descriptors() -> Vec<AppConfigDescriptor> {
-  let defaults = to_value(PaymentRuntimeConfigFile::default()).expect("payment defaults should serialize");
-  let root = to_value(
-    SchemaSettings::draft07()
-      .into_generator()
-      .into_root_schema_for::<PaymentRuntimeConfigFile>(),
-  )
-  .expect("payment schema should serialize");
-  let definitions = root.get("$defs").or_else(|| root.get("definitions"));
-  [
-    ("enabled", "Whether to enable payment integration."),
-    ("stripe", "Stripe SDK options and credentials."),
-    ("revenuecat", "RevenueCat integration configuration."),
-  ]
-  .into_iter()
-  .map(|(key, description)| {
-    let mut schema = field(&root, key).clone();
-    if let Some(definitions) = definitions {
-      let name = if root.get("$defs").is_some() {
-        "$defs"
-      } else {
-        "definitions"
-      };
-      schema[name] = definitions.clone();
-    }
-    AppConfigDescriptor {
-      key: key.to_string(),
-      description: description.to_string(),
-      default_value: defaults.get(key).expect("payment default field").clone(),
-      schema,
-      internal: false,
-      env_name: None,
-      env_type: None,
-      link: None,
-    }
-  })
-  .collect()
 }
 
 fn auth_descriptors() -> Vec<AppConfigDescriptor> {
@@ -460,25 +327,13 @@ fn oauth_descriptors() -> Vec<AppConfigDescriptor> {
   .collect()
 }
 
-fn validate_leaf(key: &str, value: Value) -> std::result::Result<(), RuntimeError> {
-  let mut raw = to_value(CopilotRuntimeConfigFile::default())
-    .map_err(|error| RuntimeError::json("serialize copilot defaults", error))?;
-  insert_flat_override(raw.as_object_mut().expect("copilot defaults are an object"), key, value);
-  let config: CopilotRuntimeConfigFile =
-    from_value(raw).map_err(|error| RuntimeError::json("invalid copilot config", error))?;
-  let config = CopilotRuntimeConfig::try_from(config)?;
-  validate_copilot_config(&config)
-}
-
 #[napi_derive::napi(catch_unwind)]
 pub fn app_config_descriptors(module: String) -> Result<Vec<AppConfigDescriptor>> {
   match module.as_str() {
     AUTH_MODULE => Ok(auth_descriptors()),
-    COPILOT_MODULE => Ok(descriptors()),
     CRYPTO_MODULE => Ok(crypto_descriptors()),
     INDEXER_MODULE => Ok(indexer_descriptors()),
     OAUTH_MODULE => Ok(oauth_descriptors()),
-    PAYMENT_MODULE => Ok(payment_descriptors()),
     REDIS_MODULE => Ok(redis_descriptors()),
     STORAGES_MODULE => Ok(storage_descriptors()),
     _ => Err(invalid_config(format!("unknown native app config module: {module}"))),
@@ -515,23 +370,11 @@ pub fn validate_app_config_value(module: String, key: String, value: Value) -> R
       return Ok(vec!["invalid OIDC issuer URL".to_string()]);
     }
   }
-  if module == COPILOT_MODULE {
-    if key == "storage" {
-      return Ok(validate_storage(value));
-    }
-    Ok(
-      validate_leaf(&key, value)
-        .err()
-        .map(|error| vec![error.to_string()])
-        .unwrap_or_default(),
-    )
+  Ok(if module == STORAGES_MODULE {
+    validate_storage(value)
   } else {
-    Ok(if module == STORAGES_MODULE {
-      validate_storage(value)
-    } else {
-      Vec::new()
-    })
-  }
+    Vec::new()
+  })
 }
 
 fn validate_storage(value: Value) -> Vec<String> {
@@ -553,15 +396,9 @@ mod tests {
   #[test]
   fn native_descriptors_and_validation_share_runtime_contract() {
     let storages = app_config_descriptors("storages".to_string()).unwrap();
-    let copilot_storage = app_config_descriptors("copilot".to_string())
-      .unwrap()
-      .into_iter()
-      .find(|descriptor| descriptor.key == "storage")
-      .unwrap();
     for (module, descriptor) in storages
       .iter()
       .map(|descriptor| ("storages", descriptor))
-      .chain(std::iter::once(("copilot", &copilot_storage)))
     {
       assert!(
         validate_app_config_value(
@@ -712,130 +549,6 @@ mod tests {
         .is_empty()
     );
 
-    let descriptors = app_config_descriptors("copilot".to_string()).unwrap();
-    assert_eq!(
-      descriptors
-        .iter()
-        .map(|descriptor| descriptor.key.as_str())
-        .collect::<Vec<_>>(),
-      [
-        "enabled",
-        "byok.enabled",
-        "byok.allowedProviders",
-        "byok.allowCustomEndpoint",
-        "byok.allowPrivateEndpoint",
-        "providers.profiles",
-        "storage",
-      ]
-    );
-    assert_eq!(descriptors[0].default_value, json!(false));
-    assert_eq!(descriptors[1].default_value, json!(true));
-    assert!(descriptors[5].internal);
-    let profile_schema = jsonschema::options()
-      .with_draft(jsonschema::Draft::Draft7)
-      .build(&descriptors[5].schema)
-      .unwrap();
-    for (profile, accepted) in [
-      (
-        json!({"id":"openai","type":"openai","models":["gpt-5.6-luna"],"config":{"apiKey":"test"}}),
-        true,
-      ),
-      (
-        json!({"id":"openai","type":"openai","models":["gpt-5.6-luna"],"config":{}}),
-        false,
-      ),
-      (
-        json!({"id":"openai","type":"openai","enabled":false,"models":["gpt-5.6-luna"],"config":{}}),
-        true,
-      ),
-      (
-        json!({"id":"cloudflare","type":"cloudflareWorkersAi","models":["@cf/baai/bge-reranker-base"],"config":{"apiToken":"test"}}),
-        false,
-      ),
-      (
-        json!({"id":"vertex","type":"geminiVertex","models":["gemini-3.7-flash"],"config":{"project":"test","location":"global"}}),
-        true,
-      ),
-    ] {
-      let value = json!([profile]);
-      assert_eq!(profile_schema.is_valid(&value), accepted);
-      assert_eq!(
-        validate_app_config_value("copilot".to_string(), "providers.profiles".to_string(), value)
-          .unwrap()
-          .is_empty(),
-        accepted
-      );
-    }
-    for descriptor in &descriptors {
-      assert!(
-        validate_app_config_value(
-          "copilot".to_string(),
-          descriptor.key.clone(),
-          descriptor.default_value.clone()
-        )
-        .unwrap()
-        .is_empty(),
-        "{}",
-        descriptor.key
-      );
-    }
-    assert!(
-      validate_app_config_value(
-        "copilot".to_string(),
-        "providers.profiles".to_string(),
-        json!([{
-          "id": "managed-openai",
-          "type": "openai",
-          "displayName": "OpenAI",
-          "priority": 1,
-          "enabled": true,
-          "models": ["gpt-5.6-luna"],
-          "middleware": {
-            "rust": { "request": ["normalize_messages"] },
-            "node": { "text": ["citation_footnote"] }
-          },
-          "config": { "apiKey": "test" }
-        }]),
-      )
-      .unwrap()
-      .is_empty()
-    );
-
-    let payment = app_config_descriptors("payment".to_string()).unwrap();
-    assert_eq!(
-      payment
-        .iter()
-        .map(|descriptor| descriptor.key.as_str())
-        .collect::<Vec<_>>(),
-      ["enabled", "stripe", "revenuecat"]
-    );
-    assert_eq!(payment[0].default_value, json!(false));
-    assert_eq!(payment[1].default_value["environment"], "test");
-    assert_eq!(payment[2].default_value["environment"], "production");
-    for descriptor in &payment {
-      assert!(
-        validate_app_config_value(
-          "payment".to_string(),
-          descriptor.key.clone(),
-          descriptor.default_value.clone()
-        )
-        .unwrap()
-        .is_empty(),
-        "{}",
-        descriptor.key
-      );
-    }
-    assert!(
-      !validate_app_config_value("payment".to_string(), "enabled".to_string(), json!("true"))
-        .unwrap()
-        .is_empty()
-    );
-    assert!(
-      !validate_app_config_value("payment".to_string(), "stripe".to_string(), json!("invalid"))
-        .unwrap()
-        .is_empty()
-    );
-
     let indexer = app_config_descriptors("indexer".to_string()).unwrap();
     assert_eq!(
       indexer
@@ -881,38 +594,4 @@ mod tests {
     );
   }
 
-  #[test]
-  fn copilot_validation_rejects_invalid_leaf_values() {
-    for (key, value) in [
-      ("enabled", json!("yes")),
-      ("byok.enabled", json!("yes")),
-      ("byok.allowedProviders", json!(["openai", "openai"])),
-      (
-        "providers.profiles",
-        json!([{
-          "id": "invalid id",
-          "type": "openai",
-          "models": ["gpt-5.6-luna"],
-          "config": {}
-        }]),
-      ),
-      (
-        "providers.profiles",
-        json!([{
-          "id": "managed-openai",
-          "type": "openai",
-          "models": ["gpt-5.6-luna"],
-          "middleware": { "node": { "text": ["unknown"] } },
-          "config": {}
-        }]),
-      ),
-    ] {
-      assert!(
-        !validate_app_config_value("copilot".to_string(), key.to_string(), value)
-          .unwrap()
-          .is_empty(),
-        "{key}"
-      );
-    }
-  }
 }

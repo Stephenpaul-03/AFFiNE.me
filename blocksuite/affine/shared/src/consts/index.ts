@@ -72,8 +72,7 @@ export const EMBED_BLOCK_MODEL_LIST = [
   EmbedLoomModel,
 ] as const;
 
-export const DEFAULT_IMAGE_PROXY_ENDPOINT =
-  'https://affine-worker.toeverything.workers.dev/api/worker/image-proxy';
+export const DEFAULT_IMAGE_PROXY_ENDPOINT = '';
 
 // This constant is used to ignore tags when exporting using html2canvas
 export const CANVAS_EXPORT_IGNORE_TAGS = [

@@ -9,6 +9,7 @@ export {
 
 import type { Framework } from '@toeverything/infra';
 
+import { AIProviderSettingsService } from '../ai-provider/settings';
 import { GraphQLService, ServerScope, SubscriptionService } from '../cloud';
 import { FeatureFlagService } from '../feature-flag';
 import { CacheStorage, GlobalStateService } from '../storage';
@@ -22,6 +23,7 @@ import { AIReasoningService } from './services/reasoning';
 import { AIToolsConfigService } from './services/tools-config';
 
 export const configureAIButtonModule = (framework: Framework) => {
+  framework.service(AIProviderSettingsService, [GlobalStateService]);
   framework.service(AIButtonService, container => {
     return new AIButtonService(container.getOptional(AIButtonProvider));
   });

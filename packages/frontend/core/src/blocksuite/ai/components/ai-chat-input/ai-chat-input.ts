@@ -485,7 +485,7 @@ export class AIChatInput extends SignalWatcher(
   }
 
   protected override updated(changedProperties: PropertyValues<this>) {
-    if (changedProperties.has('workspaceId')) {
+    if (!this.runtime?.local && changedProperties.has('workspaceId')) {
       this.aiModelService.setScope(this.workspaceId, 'Chat With AFFiNE AI');
     }
   }
@@ -628,32 +628,40 @@ export class AIChatInput extends SignalWatcher(
         data-testid="chat-panel-input"
       ></textarea>
       <div class="chat-panel-input-actions">
-        <div
-          class="chat-input-icon"
-          aria-disabled=${!this.searchMenuConfig.addContextAvailable}
-        >
-          <ai-chat-add-context
-            .docId=${this.docId}
-            .independentMode=${this.independentMode}
-            .addChip=${this.addChip}
-            .addImages=${this.addImages}
-            .docDisplayConfig=${this.docDisplayConfig}
-            .searchMenuConfig=${this.searchMenuConfig}
-            .portalContainer=${this.portalContainer}
-          ></ai-chat-add-context>
-        </div>
+        ${
+          this.runtime?.local
+            ? nothing
+            : html`<div
+                class="chat-input-icon"
+                aria-disabled=${!this.searchMenuConfig.addContextAvailable}
+              >
+                <ai-chat-add-context
+                  .docId=${this.docId}
+                  .independentMode=${this.independentMode}
+                  .addChip=${this.addChip}
+                  .addImages=${this.addImages}
+                  .docDisplayConfig=${this.docDisplayConfig}
+                  .searchMenuConfig=${this.searchMenuConfig}
+                  .portalContainer=${this.portalContainer}
+                ></ai-chat-add-context>
+              </div>`
+        }
         <div class="chat-input-footer-spacer"></div>
-        <chat-input-preference
-          .session=${this.session}
-          .extendedThinking=${this._isReasoningActive}
-          .onExtendedThinkingChange=${this._toggleReasoning}
-          .serverService=${this.serverService}
-          .toolsConfigService=${this.aiToolsConfigService}
-          .aiModelService=${this.aiModelService}
-          .notificationService=${this.notificationService}
-          .subscriptionService=${this.subscriptionService}
-          .onAISubscribe=${this.onAISubscribe}
-        ></chat-input-preference>
+        ${
+          this.runtime?.local
+            ? nothing
+            : html`<chat-input-preference
+                .session=${this.session}
+                .extendedThinking=${this._isReasoningActive}
+                .onExtendedThinkingChange=${this._toggleReasoning}
+                .serverService=${this.serverService}
+                .toolsConfigService=${this.aiToolsConfigService}
+                .aiModelService=${this.aiModelService}
+                .notificationService=${this.notificationService}
+                .subscriptionService=${this.subscriptionService}
+                .onAISubscribe=${this.onAISubscribe}
+              ></chat-input-preference>`
+        }
         ${
           status === 'transmitting' || status === 'loading'
             ? html`<button
@@ -837,11 +845,13 @@ export class AIChatInput extends SignalWatcher(
 
   send = async (text: string) => {
     if (!this.runtime) return;
-    const { images } = this.chatContextValue;
+    const { images, quote, markdown } = this.chatContextValue;
     const imageAttachments = await Promise.all(
       images?.map(image => readBlobAsURL(image))
     );
-    const contexts = await this._getMatchedContexts();
+    const contexts = this.runtime.local
+      ? undefined
+      : await this._getMatchedContexts();
     const userInfo = AIAppEvents.userInfo.value;
 
     this.updateContext({
@@ -851,16 +861,23 @@ export class AIChatInput extends SignalWatcher(
     });
     await this.runtime.dispatch({
       type: 'send',
-      input: text,
+      input:
+        this.runtime.local && (markdown || quote)
+          ? `${text}\n\nSelected text:\n${markdown || quote}`
+          : text,
       contexts,
       attachments: images,
       attachmentPreviews: imageAttachments,
       isRootSession: this.isRootSession,
       where: this.trackOptions?.where,
       control: this.trackOptions?.control,
-      reasoning: this._isReasoningActive,
-      toolsConfig: this.aiToolsConfigService.config.value,
-      routeTargetId: this.aiModelService.modelId.value,
+      reasoning: !this.runtime.local && this._isReasoningActive,
+      toolsConfig: this.runtime.local
+        ? undefined
+        : this.aiToolsConfigService.config.value,
+      routeTargetId: this.runtime.local
+        ? undefined
+        : this.aiModelService.modelId.value,
       userInfo: {
         userId: userInfo?.id,
         userName: userInfo?.name,

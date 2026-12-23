@@ -144,16 +144,7 @@ Here are our design notes:\n ${input}.`;
 Could you make a new website based on these notes and send back just the html file?`;
     },
   },
-  createSlides: {
-    id: 'createSlides',
-    promptName: 'slides.outline',
-    responseType: 'text',
-    timeout: 180000,
-    endpoint: Endpoint.Action,
-    actionId: 'slides.outline',
-    actionVersion: 'v1',
-    buildContent: options => options.input,
-  },
+
   createImage: {
     id: 'createImage',
     promptName: 'Generate image',
@@ -213,7 +204,9 @@ Could you make a new website based on these notes and send back just the html fi
 } satisfies Partial<Record<AIActionId, AIActionDefinition>>;
 
 export function getActionDefinition(id: AIActionId): AIActionDefinition {
-  const definition = actionDefinitions[id];
+  const definition = (
+    actionDefinitions as Partial<Record<AIActionId, AIActionDefinition>>
+  )[id];
   if (!definition) {
     throw new Error(`AI action ${String(id)} is not defined`);
   }

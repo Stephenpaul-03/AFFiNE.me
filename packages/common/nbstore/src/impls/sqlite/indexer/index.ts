@@ -24,7 +24,7 @@ import {
 import { createNode } from './node-builder';
 
 const SQLITE_INDEXER_VERSION_OFFSET = 1;
-const NATIVE_INDEXER_MAX_LIMIT = 0xffffffff;
+const NATIVE_INDEXER_MAX_WINDOW = 10_000;
 
 export class SqliteIndexerStorage extends IndexerStorageBase {
   static readonly identifier = 'SqliteIndexerStorage';
@@ -47,8 +47,8 @@ export class SqliteIndexerStorage extends IndexerStorageBase {
     query: Query<T>,
     options?: O
   ): Promise<SearchResult<T, O>> {
-    const limit = options?.pagination?.limit ?? 10;
     const skip = options?.pagination?.skip ?? 0;
+    const limit = toNativeLimit(options?.pagination?.limit ?? 10, skip);
     const result = await this.connection.apis.indexSearch(
       String(table),
       toNativeQuery(query),
@@ -76,15 +76,18 @@ export class SqliteIndexerStorage extends IndexerStorageBase {
     field: keyof IndexerSchema[T],
     options?: O
   ): Promise<AggregateResult<T, O>> {
-    const limit = options?.pagination?.limit ?? 10;
     const skip = options?.pagination?.skip ?? 0;
-    const hitLimit = options?.hits?.pagination?.limit ?? 3;
+    const limit = toNativeLimit(options?.pagination?.limit ?? 10, skip);
     const hitSkip = options?.hits?.pagination?.skip ?? 0;
+    const hitLimit = toNativeLimit(
+      options?.hits?.pagination?.limit ?? 3,
+      hitSkip
+    );
     const result = await this.connection.apis.indexAggregate(
       String(table),
       toNativeQuery(query),
       String(field),
-      toNativeLimit(limit),
+      limit,
       skip,
       options?.hits
         ? toNativeOptions(options.hits, hitLimit, hitSkip)
@@ -241,7 +244,7 @@ function toNativeOptions(
 ): NativeIndexSearchOptions {
   const highlights = options?.highlights?.map(item => String(item.field)) ?? [];
   return {
-    limit: toNativeLimit(limit),
+    limit,
     offset,
     fields: [
       ...new Set([...(options?.fields?.map(String) ?? []), ...highlights]),
@@ -250,6 +253,17 @@ function toNativeOptions(
   };
 }
 
-function toNativeLimit(limit: number) {
-  return limit === Infinity ? NATIVE_INDEXER_MAX_LIMIT : limit;
+function toNativeLimit(limit: number, offset: number) {
+  // The native index enforces a maximum offset + limit, even on empty tables.
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset >= NATIVE_INDEXER_MAX_WINDOW
+  ) {
+    throw new RangeError('Search offset is outside the native search window');
+  }
+  if (limit !== Infinity && (!Number.isInteger(limit) || limit < 0)) {
+    throw new RangeError('Invalid search limit');
+  }
+  return Math.min(limit, NATIVE_INDEXER_MAX_WINDOW - offset);
 }

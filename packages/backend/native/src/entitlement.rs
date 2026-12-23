@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 
 use affine_core::access_control::{
-  AccessGrant, Deployment, EntitlementInput, EntitlementInputError, LicenseIssuance, LicenseIssuanceError,
-  LicenseIssuer, LicenseVerifier, Limits, Plan, Rights, TargetType, ValidatedEntitlement, describe_plan,
+  AccessGrant, Deployment, EntitlementInput, EntitlementInputError, LicenseVerifier, Limits, Plan, Rights, TargetType, ValidatedEntitlement, describe_plan,
   validate_entitlement_input,
 };
 use chrono::{DateTime, Utc};
@@ -21,60 +20,6 @@ pub struct ResolveEntitlementInput {
   pub signed_payload: Option<Buffer>,
   pub public_key: Option<String>,
   pub now: String,
-}
-
-#[napi(object)]
-pub struct IssueLicenseInput {
-  pub license_id: String,
-  pub workspace_id: String,
-  pub seat_quantity: f64,
-  pub subscription_end: Option<String>,
-  pub private_key: String,
-  pub now: String,
-}
-
-#[napi]
-pub fn issue_license_v1(input: IssueLicenseInput) -> Result<Buffer> {
-  let now = parse_time(&input.now)?;
-  let subscription_end = input.subscription_end.as_deref().map(parse_time).transpose()?;
-  let seat_quantity = parse_license_seat_quantity(input.seat_quantity)?;
-  LicenseIssuer::issue(
-    LicenseIssuance {
-      license_id: &input.license_id,
-      workspace_id: &input.workspace_id,
-      seat_quantity,
-      subscription_end,
-      now,
-    },
-    &input.private_key,
-  )
-  .map(Buffer::from)
-  .map_err(|error| {
-    let message = match error {
-      LicenseIssuanceError::InvalidPrivateKey => "invalid license private key",
-      LicenseIssuanceError::InvalidClaims => "invalid license claims",
-      LicenseIssuanceError::InvalidTimeWindow => "invalid license time window",
-      LicenseIssuanceError::Encoding => "failed to encode license envelope",
-    };
-    NapiError::new(Status::InvalidArg, message)
-  })
-}
-
-#[napi]
-pub fn validate_license_seat_quantity_v1(seat_quantity: f64) -> Result<()> {
-  LicenseIssuer::validate_seat_quantity(parse_license_seat_quantity(seat_quantity)?)
-    .map_err(|_| NapiError::new(Status::InvalidArg, "invalid license seat quantity"))
-}
-
-fn parse_license_seat_quantity(seat_quantity: f64) -> Result<i32> {
-  if !seat_quantity.is_finite()
-    || seat_quantity.fract() != 0.0
-    || seat_quantity < i32::MIN as f64
-    || seat_quantity > i32::MAX as f64
-  {
-    return invalid_arg("invalid license seat quantity");
-  }
-  Ok(seat_quantity as i32)
 }
 
 #[derive(Debug)]
@@ -485,38 +430,5 @@ pub(crate) mod tests {
     let mismatch = resolve_entitlement_v1(license_input(signed_license(claims()), "other-workspace")).unwrap();
     assert!(!mismatch.valid);
     assert_eq!(mismatch.error_code.as_deref(), Some("workspace_mismatch"));
-  }
-
-  #[test]
-  fn maps_license_issuance_types_and_errors() {
-    let payload = issue_license_v1(IssueLicenseInput {
-      license_id: "license-id".into(),
-      workspace_id: TEST_WORKSPACE_ID.into(),
-      seat_quantity: 20.0,
-      subscription_end: Some("2026-05-16T00:00:00Z".into()),
-      private_key: TEST_PRIVATE_KEY.into(),
-      now: "2026-05-14T00:00:00Z".into(),
-    })
-    .unwrap();
-    let resolved = resolve_entitlement_v1(license_input(payload.to_vec(), TEST_WORKSPACE_ID)).unwrap();
-    assert!(resolved.valid);
-    assert_eq!(resolved.quantity, Some(20));
-
-    let error = match issue_license_v1(IssueLicenseInput {
-      license_id: "license-id".into(),
-      workspace_id: TEST_WORKSPACE_ID.into(),
-      seat_quantity: 0.0,
-      subscription_end: None,
-      private_key: TEST_PRIVATE_KEY.into(),
-      now: "2026-05-14T00:00:00Z".into(),
-    }) {
-      Ok(_) => panic!("invalid quantity was accepted"),
-      Err(error) => error,
-    };
-    assert_eq!(error.status, Status::InvalidArg);
-
-    assert!(validate_license_seat_quantity_v1(1.5).is_err());
-    assert!(validate_license_seat_quantity_v1(4_294_967_297.0).is_err());
-    assert!(validate_license_seat_quantity_v1(-4_294_967_295.0).is_err());
   }
 }

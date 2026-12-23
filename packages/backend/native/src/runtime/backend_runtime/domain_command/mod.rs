@@ -201,7 +201,6 @@ pub(super) async fn invalidate_doc_blob_projection(
   transaction: &mut Transaction<'_, Postgres>,
   workspace_id: &str,
   doc_id: &str,
-  embedding_schema_ready: bool,
 ) -> RuntimeResult<()> {
   sqlx::query(
     "UPDATE doc_blob_ref_projections SET status='pending', indexed_at=NULL, error_code=NULL, error_summary=NULL, \
@@ -212,24 +211,6 @@ pub(super) async fn invalidate_doc_blob_projection(
   .execute(&mut **transaction)
   .await
   .map_err(|error| RuntimeError::database("invalidate document blob projection", error))?;
-  if embedding_schema_ready {
-    sqlx::query(
-      "UPDATE embedding_sources SET deleted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE workspace_id=$1 \
-       AND source_kind='document' AND source_key=$2",
-    )
-    .bind(workspace_id)
-    .bind(doc_id)
-    .execute(&mut **transaction)
-    .await
-    .map_err(|error| RuntimeError::database("invalidate document embedding source", error))?;
-  }
-  if workspace_id == doc_id {
-    sqlx::query("UPDATE workspaces SET last_check_embeddings='1970-01-01T00:00:00Z' WHERE id=$1")
-      .bind(workspace_id)
-      .execute(&mut **transaction)
-      .await
-      .map_err(|error| RuntimeError::database("invalidate workspace embedding reconciliation", error))?;
-  }
   Ok(())
 }
 
@@ -317,11 +298,7 @@ mod test_support {
 
   pub(super) async fn owner_workspace() -> Option<(PgPool, String, String)> {
     let pool = PgPool::connect(&std::env::var("DATABASE_URL").ok()?).await.unwrap();
-    assert!(
-      crate::runtime::migrations::migrate_embedding_tables(&pool)
-        .await
-        .enabled
-    );
+    crate::runtime::migrations::migrate_runtime_tables(&pool).await.unwrap();
     let suffix = uuid::Uuid::new_v4().simple().to_string();
     let user_id = format!("domain-owner-{suffix}");
     let workspace_id = format!("domain-workspace-{suffix}");

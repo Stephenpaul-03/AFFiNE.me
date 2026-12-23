@@ -173,15 +173,17 @@ const CloudWorkSpaceList = ({
 
   return (
     <>
-      <WorkspaceServerInfo
-        server={server.id}
-        name={serverName}
-        account={account}
-        accountStatus={accountStatus}
-        onDeleteServer={handleDeleteServer}
-        onSignOut={handleSignOut}
-      />
-      {accountStatus === 'unauthenticated' ? (
+      {server.storageEnabled && (
+        <WorkspaceServerInfo
+          server={server.id}
+          name={serverName}
+          account={account}
+          accountStatus={accountStatus}
+          onDeleteServer={handleDeleteServer}
+          onSignOut={handleSignOut}
+        />
+      )}
+      {server.storageEnabled && accountStatus === 'unauthenticated' ? (
         <MenuItem key="sign-in" onClick={handleSignIn}>
           <div className={styles.signInMenuItemContent}>
             <div className={styles.signInIconWrapper}>
@@ -259,12 +261,17 @@ export const AFFiNEWorkspaceList = ({
     useService(FeatureFlagService).flags.hide_cloud_surfaces.$
   );
   const affineCloudServer = useMemo(
-    () => servers.find(s => s.id === 'affine-cloud') as Server,
+    () => servers.find(s => s.id === 'affine-cloud'),
     [servers]
   );
   const selfhostServers = useMemo(
-    () => servers.filter(s => s.id !== 'affine-cloud'),
-    [servers]
+    () =>
+      servers.filter(
+        s =>
+          s.id !== 'affine-cloud' &&
+          (s.storageEnabled || workspaces.some(w => w.flavour === s.id))
+      ),
+    [servers, workspaces]
   );
 
   const cloudWorkspaces = useMemo(
@@ -303,41 +310,48 @@ export const AFFiNEWorkspaceList = ({
     [onClickWorkspace, onEventEnd]
   );
 
-  if (hideCloudSurfaces) {
-    return (
-      <LocalWorkspaces
-        workspaces={localWorkspaces}
-        onClickWorkspace={handleClickWorkspace}
-        hideLocalLabel
-      />
-    );
-  }
+  const officialWorkspaces = cloudWorkspaces.filter(
+    workspace => workspace.flavour === affineCloudServer?.id
+  );
+  const showOfficialServer =
+    !!affineCloudServer &&
+    (affineCloudServer.storageEnabled || officialWorkspaces.length > 0);
 
   return (
     <>
       {/* 1. affine-cloud */}
-      <FrameworkScope
-        key={affineCloudServer.id}
-        scope={affineCloudServer.scope}
-      >
-        <CloudWorkSpaceList
-          server={affineCloudServer}
-          workspaces={cloudWorkspaces.filter(
-            ({ flavour }) => flavour === affineCloudServer.id
-          )}
-          onClickWorkspace={handleClickWorkspace}
-        />
-      </FrameworkScope>
-      {(localWorkspaces.length > 0 || selfhostServers.length > 0) && (
-        <Divider size="thinner" className={styles.serverDivider} />
+      {showOfficialServer && (
+        <FrameworkScope
+          key={affineCloudServer.id}
+          scope={affineCloudServer.scope}
+        >
+          <CloudWorkSpaceList
+            server={affineCloudServer}
+            workspaces={officialWorkspaces}
+            onClickWorkspace={handleClickWorkspace}
+          />
+        </FrameworkScope>
       )}
+      {showOfficialServer &&
+        (localWorkspaces.length > 0 || selfhostServers.length > 0) && (
+          <Divider size="thinner" className={styles.serverDivider} />
+        )}
 
       {/* 2. local */}
       <LocalWorkspaces
         workspaces={localWorkspaces}
         onClickWorkspace={handleClickWorkspace}
+        hideLocalLabel={
+          hideCloudSurfaces &&
+          !showOfficialServer &&
+          selfhostServers.length === 0
+        }
         onClickEnableCloud={
-          showEnableCloudButton ? onClickEnableCloud : undefined
+          showEnableCloudButton &&
+          !hideCloudSurfaces &&
+          servers.some(server => server.storageEnabled)
+            ? onClickEnableCloud
+            : undefined
         }
       />
       {selfhostServers.length > 0 && (
@@ -359,7 +373,7 @@ export const AFFiNEWorkspaceList = ({
           )}
         </FrameworkScope>
       ))}
-      <AddServer />
+      {servers.some(server => server.storageEnabled) && <AddServer />}
       <Divider size="thinner" />
     </>
   );

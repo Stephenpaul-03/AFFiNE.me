@@ -467,7 +467,7 @@ export class EmbedIframeBlockComponent extends CaptionedBlockComponent<EmbedIfra
     // if the iframe url is not set, refresh the data to get the iframe url
     if (!this.model.props.iframeUrl) {
       this.store.withoutTransact(() => {
-        this.refreshData().catch(console.error);
+        this.status$.value = 'idle';
       });
     } else {
       // update iframe options, to ensure the iframe is rendered with the correct options
@@ -484,7 +484,7 @@ export class EmbedIframeBlockComponent extends CaptionedBlockComponent<EmbedIfra
     this.disposables.add(
       this.model.propsUpdated.subscribe(({ key }) => {
         if (key === 'url') {
-          this.refreshData().catch(console.error);
+          this.status$.value = 'idle';
         }
       })
     );
@@ -513,7 +513,32 @@ export class EmbedIframeBlockComponent extends CaptionedBlockComponent<EmbedIfra
     this._linkInputAbortController = null;
   }
 
+  private activeEmbedUrl = '';
   override renderBlock() {
+    const source = this.model.props.url;
+    if (source && this.activeEmbedUrl !== source) {
+      let destination = '';
+      try {
+        destination = new URL(source).origin;
+      } catch {
+        return html`<span>${source}</span>`;
+      }
+      if (!destination.startsWith('https://'))
+        return html`<span>${source}</span>`;
+      return html`<button
+        type="button"
+        style="padding:10px 14px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere"
+        @click=${(event: MouseEvent) => {
+          event.stopPropagation();
+          if (!event.isTrusted) return;
+          this.activeEmbedUrl = source;
+          this.requestUpdate();
+          this.refreshData();
+        }}
+      >
+        Load external page · ${destination}
+      </button>`;
+    }
     const containerClasses = classMap({
       'affine-embed-iframe-block-container': true,
       ...this.selectedStyle$?.value,

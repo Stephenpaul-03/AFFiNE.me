@@ -283,6 +283,16 @@ export class SocketConnection extends AutoReconnectConnection<{
   }
 
   override async doConnect(signal?: AbortSignal) {
+    const { authorizeWorkspaceConnection } = globalThis as typeof globalThis & {
+      authorizeWorkspaceConnection?: (
+        endpoint: string,
+        method: string
+      ) => Promise<void>;
+    };
+    if (!this.manager.socket.connected && authorizeWorkspaceConnection) {
+      await authorizeWorkspaceConnection(this.endpoint, 'SYNC');
+      throwIfAborted(signal);
+    }
     const { socket, disconnect } = this.manager.connect();
     try {
       throwIfAborted(signal);

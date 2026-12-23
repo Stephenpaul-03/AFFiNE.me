@@ -16,8 +16,11 @@ import { WorkspaceService } from '@affine/core/modules/workspace';
 import { createSignalFromObservable } from '@blocksuite/affine/shared/utils';
 import { useFramework } from '@toeverything/infra';
 
+import { useEnableOfficialAI } from './use-enable-ai';
+
 export function useAIChatConfig() {
   const framework = useFramework();
+  const official = useEnableOfficialAI();
 
   const reasoningService = framework.get(AIReasoningService);
   const playgroundService = framework.get(AIPlaygroundService);
@@ -97,7 +100,8 @@ export function useAIChatConfig() {
   };
 
   const searchMenuConfig = {
-    addContextAvailable: workspaceService.workspace.flavour !== 'local',
+    addContextAvailable:
+      official && workspaceService.workspace.flavour !== 'local',
     getDocMenuGroup: (
       query: string,
       action: SearchDocMenuAction,

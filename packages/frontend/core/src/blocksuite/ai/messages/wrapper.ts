@@ -1,3 +1,4 @@
+import { localPreviewDocument } from '@blocksuite/affine/shared/utils';
 import type { EditorHost } from '@blocksuite/affine/std';
 import { css, html, LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -75,7 +76,7 @@ export const createIframeRenderer: (
       class="ai-answer-iframe"
       sandbox="allow-scripts"
       scrolling="no"
-      .srcdoc=${preprocessHtml(answer)}
+      .srcdoc=${localPreviewDocument(preprocessHtml(answer) ?? '')}
     >
     </iframe>`;
     return html`<ai-answer-wrapper .options=${options}

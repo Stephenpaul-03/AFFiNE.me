@@ -3,7 +3,19 @@ import { map } from 'rxjs';
 
 import type { GlobalStateService } from '../../storage';
 import { BUILD_IN_SERVERS } from '../constant';
+import { isOfficialAffineHost } from '../storage-provider';
 import type { ServerConfig, ServerMetadata } from '../types';
+
+function isPersonalServer(server: ServerMetadata) {
+  try {
+    return (
+      server.id !== 'affine-cloud' &&
+      !isOfficialAffineHost(new URL(server.baseUrl).hostname.replace(/\.$/, ''))
+    );
+  } catch {
+    return false;
+  }
+}
 
 export class ServerListStore extends Store {
   constructor(private readonly globalStateService: GlobalStateService) {
@@ -15,7 +27,10 @@ export class ServerListStore extends Store {
       .watch<ServerMetadata[]>('serverList')
       .pipe(
         map(servers => {
-          const serverList = [...BUILD_IN_SERVERS, ...(servers ?? [])];
+          const serverList = [
+            ...BUILD_IN_SERVERS,
+            ...(servers ?? []).filter(isPersonalServer),
+          ];
           return serverList;
         })
       );
@@ -24,9 +39,11 @@ export class ServerListStore extends Store {
   getServerList() {
     return [
       ...BUILD_IN_SERVERS,
-      ...(this.globalStateService.globalState.get<ServerMetadata[]>(
-        'serverList'
-      ) ?? []),
+      ...(
+        this.globalStateService.globalState.get<ServerMetadata[]>(
+          'serverList'
+        ) ?? []
+      ).filter(isPersonalServer),
     ];
   }
 
@@ -60,6 +77,11 @@ export class ServerListStore extends Store {
   }
 
   watchServerConfig(serverId: string) {
+    if (serverId === 'affine-cloud' && !environment.isSelfHosted) {
+      return this.globalStateService.globalState
+        .watch<ServerConfig>(`serverConfig:${serverId}`)
+        .pipe(map(() => BUILD_IN_SERVERS[0].config));
+    }
     return this.globalStateService.globalState
       .watch<ServerConfig>(`serverConfig:${serverId}`)
       .pipe(
@@ -75,6 +97,8 @@ export class ServerListStore extends Store {
   }
 
   getServerConfig(serverId: string) {
+    if (serverId === 'affine-cloud' && !environment.isSelfHosted)
+      return BUILD_IN_SERVERS[0].config;
     return (
       this.globalStateService.globalState.get<ServerConfig>(
         `serverConfig:${serverId}`

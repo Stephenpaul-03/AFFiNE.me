@@ -1,27 +1,19 @@
-const fetchImage = async (url: string, init?: RequestInit, proxy?: string) => {
+const fetchImage = async (url: string, init?: RequestInit, _proxy?: string) => {
   try {
-    if (!proxy) {
-      return await fetch(url, init);
-    }
-    if (url.startsWith('blob:')) {
-      return await fetch(url, init);
-    }
-    if (url.startsWith('data:')) {
-      return await fetch(url, init);
-    }
-    if (url.startsWith(window.location.origin)) {
-      return await fetch(url, init);
-    }
-    return await fetch(proxy + '?url=' + encodeURIComponent(url), init)
-      .then(res => {
-        if (!res.ok) {
-          throw new Error('Network response was not ok');
-        }
-        return res;
-      })
-      .catch(() => fetch(url, init));
-  } catch (error) {
-    console.warn('Error fetching image:', error);
+    const target = new URL(url, location.href);
+    if (
+      !['https:', 'http:', 'blob:', 'data:', 'assets:'].includes(
+        target.protocol
+      )
+    )
+      return null;
+    return await fetch(target, {
+      ...init,
+      redirect: 'error',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+  } catch {
     return null;
   }
 };

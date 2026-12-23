@@ -12,9 +12,6 @@ enum ShareInboxConstants {
   static let attachmentsDirectoryName = "Attachments"
   static let invalidDirectoryName = "Invalid"
   static let stagingDirectoryName = "affine-share-inbox-staging"
-  static let officialLinkPreviewURL = URL(
-    string: "https://app.affine.pro/api/worker/link-preview"
-  )!
   static let maxThumbnailBytes = 256 * 1024
   static let maxShareAttachmentBytes = 64 * 1024 * 1024
   static let stagingMaxAge: TimeInterval = 24 * 60 * 60

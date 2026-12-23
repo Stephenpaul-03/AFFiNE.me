@@ -47,9 +47,6 @@ pub(super) const NATIVE_APP_CONFIG_KEYS: &[&str] = &[
   "oauth.providers.github",
   "oauth.providers.google",
   "oauth.providers.oidc",
-  "payment.enabled",
-  "payment.revenuecat",
-  "payment.stripe",
   // TODO(0.27.5): Remove legacy Redis DB override loading after old instances
   // exit and existing rows are cleared.
   "redis.db",
@@ -63,11 +60,9 @@ pub(super) const NATIVE_APP_CONFIG_KEYS: &[&str] = &[
 ];
 
 pub(super) fn is_secret_native_app_config_key(key: &str) -> bool {
-  matches!(
+  key.starts_with("copilot.") || matches!(
     key,
-    "copilot.providers.profiles"
-      | "copilot.storage"
-      | "crypto.privateKey"
+    "crypto.privateKey"
       | "db.datasourceUrl"
       | "indexer.provider.apiKey"
       | "indexer.provider.password"
@@ -75,8 +70,6 @@ pub(super) fn is_secret_native_app_config_key(key: &str) -> bool {
       | "oauth.providers.github"
       | "oauth.providers.google"
       | "oauth.providers.oidc"
-      | "payment.revenuecat"
-      | "payment.stripe"
       | "redis.ioredis"
       | "redis.password"
       | "storages.avatar.storage"
@@ -339,7 +332,7 @@ mod tests {
       None,
       &[
         node("server.name", Some(serde_json::json!("configured"))),
-        native("copilot.enabled", Some(serde_json::json!(false))),
+        native("indexer.enabled", Some(serde_json::json!(false))),
       ],
     )
     .await
@@ -356,7 +349,7 @@ mod tests {
       &config,
       None,
       None,
-      &[node("server.name", None), native("copilot.enabled", None)],
+      &[node("server.name", None), native("indexer.enabled", None)],
     )
     .await
     .unwrap();
@@ -400,7 +393,7 @@ mod tests {
       0
     );
     assert!(
-      save_app_config_changes(&pool, &config, None, None, &[node("copilot.enabled", None)])
+      save_app_config_changes(&pool, &config, None, None, &[node("indexer.enabled", None)])
         .await
         .is_err()
     );

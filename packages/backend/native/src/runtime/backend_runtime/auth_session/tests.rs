@@ -14,8 +14,8 @@ use super::{
 };
 use crate::runtime::{
   AuthRuntimeConfig, BackendRuntimeConfig, Deployment, InviteQuotaConfig, OAuthProviderRuntimeConfig,
-  PaymentRuntimeConfig, RedisRuntimeConfig,
-  config::{CopilotRuntimeConfig, SearchRuntimeConfig},
+  RedisRuntimeConfig,
+  config::SearchRuntimeConfig,
 };
 
 async fn pool() -> Option<PgPool> {
@@ -36,10 +36,9 @@ fn config(database_url: String) -> BackendRuntimeConfig {
     invite_quota: InviteQuotaConfig::default(),
     private_key: Arc::new(Zeroizing::new("rfc12-auth-test-private-key".to_string())),
     deployment: Deployment::Cloud,
-    copilot: CopilotRuntimeConfig::default(),
     search: SearchRuntimeConfig::default(),
     redis: RedisRuntimeConfig::default(),
-    payment: PaymentRuntimeConfig::default(),
+
   }
 }
 

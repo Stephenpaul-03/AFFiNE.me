@@ -84,8 +84,8 @@ export class RealtimeService extends Service {
       )
       .flat()
       .map(([server, account, selfHosted]) => ({
-        endpoint: server?.baseUrl ?? '',
-        authenticated: !!account,
+        endpoint: server?.storageEnabled ? server.baseUrl : '',
+        authenticated: !!server?.storageEnabled && !!account,
         isSelfHosted: !!selfHosted,
       }))
       .distinctUntilChanged(shallowEqual);

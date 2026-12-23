@@ -20,3 +20,14 @@ export function sanitizeHTML(html: string, options?: SanitizeOptions): string {
 export function unsafeHTML(html: string, options?: SanitizeOptions) {
   return unsafeLitHtml(sanitizeHTML(html, options));
 }
+
+export function localPreviewDocument(html: string) {
+  const policy =
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'; frame-src 'none'; worker-src 'none'";
+  return (
+    '<!doctype html><meta http-equiv="Content-Security-Policy" content="' +
+    policy +
+    '"><meta name="referrer" content="no-referrer">' +
+    html
+  );
+}

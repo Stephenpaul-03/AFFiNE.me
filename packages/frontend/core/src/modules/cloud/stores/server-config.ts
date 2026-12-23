@@ -2,10 +2,8 @@ import { UserFriendlyError } from '@affine/error';
 import {
   gqlFetcherFactory,
   type OauthProvidersQuery,
-  oauthProvidersQuery,
   type ServerConfigQuery,
   serverConfigQuery,
-  ServerFeature,
 } from '@affine/graphql';
 import { Store } from '@toeverything/infra';
 import semver from 'semver';
@@ -112,12 +110,20 @@ export class ServerConfigStore extends Store {
 
   async fetchServerConfig(
     serverBaseUrl: string,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    personalProbe = false
   ): Promise<ServerConfigType> {
     try {
       const gql = gqlFetcherFactory(
         `${serverBaseUrl}/graphql`,
-        globalThis.fetch
+        personalProbe
+          ? (input, init) =>
+              globalThis.fetch(input, {
+                ...init,
+                credentials: 'omit',
+                redirect: 'error',
+              })
+          : globalThis.fetch
       );
       const serverConfigData = await gql({
         query: serverConfigQuery,
@@ -129,23 +135,6 @@ export class ServerConfigStore extends Store {
         },
       });
       assertSupportedServerVersion(serverConfigData.serverConfig.version);
-      if (
-        serverConfigData.serverConfig.features.includes(ServerFeature.OAuth)
-      ) {
-        const oauthProvidersData = await gql({
-          query: oauthProvidersQuery,
-          context: {
-            signal: abortSignal,
-            headers: {
-              'x-affine-version': BUILD_CONFIG.appVersion,
-            },
-          },
-        });
-        return {
-          ...serverConfigData.serverConfig,
-          ...oauthProvidersData.serverConfig,
-        };
-      }
       return { ...serverConfigData.serverConfig, oauthProviders: [] };
     } catch (error) {
       throw mapServerConfigError(error);

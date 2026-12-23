@@ -102,7 +102,7 @@ test('should get null for non-exist workspace', async t => {
 test('should update workspace', async t => {
   t.timeout(10_000);
   const runtime = t.context.module.get(BackendRuntimeProvider);
-  await runtime.onConfigChanged({ updates: { copilot: {} } });
+  await runtime.onConfigChanged({ updates: { indexer: {} } });
   const event = t.context.module.get(EventBus);
   const notification = Promise.withResolvers<string>();
   const listener = (hint: Events['backendRuntime.invalidation']) => {

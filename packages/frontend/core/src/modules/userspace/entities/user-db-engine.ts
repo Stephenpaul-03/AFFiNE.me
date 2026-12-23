@@ -36,7 +36,10 @@ export class UserDBEngine extends Entity<{
     serverService: ServerService
   ) {
     super();
-    assertSupportedServerVersion(serverService.server.config$.value.version);
+    const syncEnabled = serverService.server.storageEnabled;
+    if (syncEnabled) {
+      assertSupportedServerVersion(serverService.server.config$.value.version);
+    }
     const { store, dispose } = this.nbstoreService.openStore(
       `userspace:${serverService.server.id},${this.userId}`,
       {
@@ -58,21 +61,23 @@ export class UserDBEngine extends Entity<{
             },
           },
         },
-        remotes: {
-          cloud: {
-            doc: {
-              name: 'CloudDocStorage',
-              opts: {
-                id: this.userId,
-                serverBaseUrl: serverService.server.baseUrl,
-                type: 'userspace',
-                isSelfHosted:
-                  serverService.server.config$.value.type ===
-                  ServerDeploymentType.Selfhosted,
+        remotes: syncEnabled
+          ? {
+              cloud: {
+                doc: {
+                  name: 'CloudDocStorage',
+                  opts: {
+                    id: this.userId,
+                    serverBaseUrl: serverService.server.baseUrl,
+                    type: 'userspace',
+                    isSelfHosted:
+                      serverService.server.config$.value.type ===
+                      ServerDeploymentType.Selfhosted,
+                  },
+                },
               },
-            },
-          },
-        },
+            }
+          : {},
       }
     );
     this.client = store;

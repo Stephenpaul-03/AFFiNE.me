@@ -4,7 +4,9 @@ import {
   AuthService,
   type Server,
   ServersService,
+  StorageProviderService,
 } from '@affine/core/modules/cloud';
+import { storageProviderServerId } from '@affine/core/modules/cloud/storage-provider';
 import {
   type DialogComponentProps,
   type GLOBAL_DIALOG_SCHEMA,
@@ -46,9 +48,15 @@ export const CreateWorkspaceDialog = ({
     useService(FeatureFlagService).flags.hide_cloud_surfaces.$
   );
 
+  const storage = useService(StorageProviderService);
+  const activeServerId = storageProviderServerId(storage.provider);
   const [workspaceName, setWorkspaceName] = useState('');
   const [inputServerId, setInputServerId] = useState(
-    hideCloudSurfaces ? 'local' : (serverId ?? 'affine-cloud')
+    hideCloudSurfaces || !activeServerId
+      ? 'local'
+      : serverId === 'local'
+        ? 'local'
+        : activeServerId
   );
 
   useEffect(() => {
@@ -111,7 +119,7 @@ export const CreateWorkspaceDialog = ({
         }
       />
 
-      {hideCloudSurfaces ? null : (
+      {hideCloudSurfaces || !activeServerId ? null : (
         <FormSection
           label={t['com.affine.nameWorkspace.subtitle.workspace-type']()}
           input={

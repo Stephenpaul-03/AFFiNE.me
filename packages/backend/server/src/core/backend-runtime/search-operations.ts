@@ -1,17 +1,8 @@
 import type {
   AuthorizePermissionInputV1,
-  CompileScopeInput,
   DomainCommandInputV1,
   DomainCommandOutputV1,
-  EmbeddingHealth,
-  EnsureWorkspaceBlobArtifactInput,
-  MatchEmbeddingCandidatesInput,
   PermissionEvaluationOutputV1,
-  PutWorkspaceArtifactInput,
-  ReadEmbeddingSourceContentInput,
-  RuntimeTurnScopeSnapshot,
-  RuntimeWorkspaceArtifact,
-  SyncEmbeddingStateInput,
 } from '../../native';
 import { BackendRuntimeCoreOperations } from './operations';
 import {
@@ -24,12 +15,6 @@ import {
 export class BackendRuntimeSearchOperations extends BackendRuntimeCoreOperations {
   searchEnabled() {
     return this.runtime.searchEnabled();
-  }
-
-  async embeddingHealth(): Promise<EmbeddingHealth> {
-    return await this.measured('embeddingHealth', runtime =>
-      runtime.embeddingHealth()
-    );
   }
 
   async searchAuthorized(
@@ -85,89 +70,6 @@ export class BackendRuntimeSearchOperations extends BackendRuntimeCoreOperations
   async searchStatus() {
     return await this.measured('searchStatus', runtime =>
       runtime.searchStatus()
-    );
-  }
-
-  async embeddingQueueCounts() {
-    return await this.measured('embeddingQueueCounts', runtime =>
-      runtime.embeddingQueueCounts()
-    );
-  }
-
-  async embeddingWorkspaceProgress(workspaceId: string) {
-    return await this.measured('embeddingWorkspaceProgress', runtime =>
-      runtime.embeddingWorkspaceProgress(workspaceId)
-    );
-  }
-
-  async compileTurnScope(
-    input: CompileScopeInput
-  ): Promise<RuntimeTurnScopeSnapshot> {
-    return await this.measured('compileTurnScope', runtime =>
-      runtime.compileTurnScope(input)
-    );
-  }
-
-  async putWorkspaceArtifact(
-    input: PutWorkspaceArtifactInput,
-    body: Buffer
-  ): Promise<RuntimeWorkspaceArtifact> {
-    return await this.measured('putWorkspaceArtifact', runtime =>
-      runtime.putWorkspaceArtifact(input, body)
-    );
-  }
-
-  async ensureWorkspaceBlobArtifact(
-    input: EnsureWorkspaceBlobArtifactInput
-  ): Promise<RuntimeWorkspaceArtifact> {
-    return await this.measured('ensureWorkspaceBlobArtifact', runtime =>
-      runtime.ensureWorkspaceBlobArtifact(input)
-    );
-  }
-
-  async syncEmbeddingState(input: SyncEmbeddingStateInput) {
-    return await this.measured('syncEmbeddingState', runtime =>
-      runtime.syncEmbeddingState(input)
-    );
-  }
-
-  async readEmbeddingSourceContent(input: ReadEmbeddingSourceContentInput) {
-    return await this.measured('readEmbeddingSourceContent', runtime =>
-      runtime.readEmbeddingSourceContent(input)
-    );
-  }
-
-  async matchEmbeddingCandidates(input: MatchEmbeddingCandidatesInput) {
-    return await this.measured('matchEmbeddingCandidates', runtime =>
-      runtime.matchEmbeddingCandidates(input)
-    );
-  }
-
-  async cleanupUnreferencedArtifacts(limit: number) {
-    return await this.measured('cleanupUnreferencedArtifacts', runtime =>
-      runtime.cleanupUnreferencedArtifacts(limit)
-    );
-  }
-
-  async setArtifactLibraryOwned(
-    workspaceId: string,
-    artifactId: string,
-    libraryOwned: boolean,
-    displayName?: string
-  ) {
-    return await this.measured('setArtifactLibraryOwned', runtime =>
-      runtime.setArtifactLibraryOwned(
-        workspaceId,
-        artifactId,
-        libraryOwned,
-        displayName
-      )
-    );
-  }
-
-  async cancelEmbeddingCandidateRequest(requestId: string) {
-    return await this.measured('cancelEmbeddingCandidateRequest', runtime =>
-      runtime.cancelEmbeddingCandidateRequest(requestId)
     );
   }
 

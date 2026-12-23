@@ -1,7 +1,5 @@
 import path from 'node:path';
 
-import * as Sentry from '@sentry/electron/main';
-import { IPCMode } from '@sentry/electron/main';
 import { app, protocol } from 'electron';
 
 import { createApplicationMenu } from './application-menu/create';
@@ -16,7 +14,6 @@ import { setupRecordingFeature } from './recording/feature';
 import { ensureSecureLinuxPasswordStore } from './secure-storage';
 import { registerSecurityRestrictions } from './security-restrictions';
 import { setupTrayState } from './tray';
-import { registerUpdater } from './updater';
 import { launch } from './windows-manager/launcher';
 import { launchStage } from './windows-manager/stage';
 
@@ -106,6 +103,12 @@ app.on('activate', () => {
   }
 });
 
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch(
+  'force-webrtc-ip-handling-policy',
+  'disable_non_proxied_udp'
+);
 setupDeepLink(app);
 registerSecurityRestrictions();
 
@@ -119,27 +122,9 @@ app
   .then(registerEvents)
   .then(launch)
   .then(createApplicationMenu)
-  .then(registerUpdater)
   .then(setupRecordingFeature)
   .then(setupTrayState)
   .catch(e => console.error('Failed create window:', e));
-
-if (process.env.SENTRY_RELEASE) {
-  // https://docs.sentry.io/platforms/javascript/guides/electron/
-  Sentry.init({
-    dsn: process.env.SENTRY_DSN,
-    environment: process.env.BUILD_TYPE ?? 'development',
-    ipcMode: IPCMode.Protocol,
-    transportOptions: {
-      maxAgeDays: 30,
-      maxQueueSize: 100,
-    },
-  });
-  Sentry.setTags({
-    distribution: 'electron',
-    appVersion: app.getVersion(),
-  });
-}
 
 protocol.registerSchemesAsPrivileged([
   {

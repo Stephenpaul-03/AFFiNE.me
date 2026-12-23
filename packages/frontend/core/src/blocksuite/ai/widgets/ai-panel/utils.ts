@@ -2,6 +2,7 @@ import { isInsidePageEditor } from '@blocksuite/affine/shared/utils';
 import type { EditorHost } from '@blocksuite/affine/std';
 
 import type { AIItemGroupConfig } from '../../components/ai-item/types';
+import { usesLocalAIRequest } from '../../runtime/request/provider';
 import { mergeStreamContent } from '../../utils/stream-objects';
 import type { AIActionAnswer } from './type';
 
@@ -14,7 +15,7 @@ export function filterAIItemGroup(
     .map(group => ({
       ...group,
       items: group.items.filter(item =>
-        item.showWhen
+        (!item.requiresOfficialAI || !usesLocalAIRequest()) && item.showWhen
           ? item.showWhen(host.command.chain(), editorMode, host)
           : true
       ),

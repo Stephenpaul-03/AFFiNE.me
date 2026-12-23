@@ -8,19 +8,12 @@ use super::{RuntimeError, RuntimeResult};
 
 mod admin;
 mod auth;
-mod copilot;
 mod file;
 mod napi;
-mod payment;
-use payment::PaymentRuntimeConfigFile;
 mod store;
 mod types;
 pub use admin::{AppConfigDescriptor, app_config_descriptors, validate_app_config_value};
 use auth::{AuthConfigFile, auth_limit};
-pub(crate) use copilot::{CopilotByokRuntimeConfig, CopilotManagedProfileConfig, CopilotRuntimeConfig};
-use copilot::{
-  CopilotRuntimeConfigFile, MANAGED_PROFILE_REQUIREMENTS, SUPPORTED_BYOK_PROVIDERS, validate_copilot_config,
-};
 pub(crate) use file::ServerConfig;
 #[cfg(test)]
 use file::expand_module_config_paths;
@@ -34,17 +27,11 @@ use store::{
 use store::{app_config_from_flat_overrides, app_config_value_from_flat_overrides};
 pub(crate) use types::{
   AuthRuntimeConfig, BackendRuntimeConfig, Deployment, InviteQuotaConfig, OAuthProviderRuntimeConfig,
-  PaymentProductConfig, PaymentRuntimeConfig, RedisRuntimeConfig, RevenueCatRuntimeConfig, SearchRuntimeConfig,
-  StripeRuntimeConfig,
+  RedisRuntimeConfig, SearchRuntimeConfig,
 };
 
-use crate::llm::byok::ByokPolicy;
 
 impl BackendRuntimeConfig {
-  pub(crate) fn byok_policy(&self) -> ByokPolicy {
-    ByokPolicy::from(self.deployment, &self.copilot.byok)
-  }
-
   pub(crate) fn from_server_config(private_key: Option<String>, config: &ServerConfig) -> RuntimeResult<Self> {
     Self::from_value(private_key, config.baseline().clone(), config.deployment())
   }
@@ -75,15 +62,8 @@ impl BackendRuntimeConfig {
           .unwrap_or_default(),
       )),
       deployment,
-      copilot: app_config
-        .copilot
-        .take()
-        .map(TryInto::try_into)
-        .transpose()?
-        .unwrap_or_default(),
       search: app_config.indexer.map(Into::into).unwrap_or_default(),
       redis: RedisRuntimeConfig::from_sources(app_config.redis.take())?,
-      payment: PaymentRuntimeConfig::from_file(app_config.payment.take()),
     }
     .validated()
   }
@@ -119,34 +99,16 @@ impl BackendRuntimeConfig {
         .map(|key| Arc::new(Zeroizing::new(key)))
         .unwrap_or_else(|| Arc::clone(&self.private_key)),
       deployment: self.deployment,
-      copilot: app_config
-        .copilot
-        .take()
-        .map(TryInto::try_into)
-        .transpose()?
-        .unwrap_or_else(|| self.copilot.clone()),
       search: app_config
         .indexer
         .map(Into::into)
         .unwrap_or_else(|| self.search.clone()),
       redis: RedisRuntimeConfig::from_sources(app_config.redis.take())?.or_else(|| self.redis.clone()),
-      payment: app_config
-        .payment
-        .take()
-        .map(PaymentRuntimeConfig::from_file_value)
-        .unwrap_or_else(|| self.payment.clone()),
     }
     .validated()
   }
 
   fn validated(self) -> RuntimeResult<Self> {
-    if self.copilot.enabled && self.copilot.byok.enabled && self.private_key.is_empty() {
-      return Err(RuntimeError::invalid_state(
-        "stable crypto.privateKey is required when persistent BYOK is enabled",
-      ));
-    }
-    validate_copilot_config(&self.copilot)?;
-    self.payment.validate()?;
     if self.search.provider != "embedded" && self.search.endpoint.is_empty() {
       return Err(RuntimeError::config("remote search provider requires an endpoint"));
     }
@@ -172,10 +134,8 @@ struct AppConfigFile {
   oauth: Option<OAuthConfigFile>,
   db: Option<DbConfigFile>,
   crypto: Option<CryptoConfigFile>,
-  copilot: Option<CopilotRuntimeConfigFile>,
   indexer: Option<SearchRuntimeConfigFile>,
   redis: Option<RedisRuntimeConfigFile>,
-  payment: Option<PaymentRuntimeConfigFile>,
 }
 
 #[derive(Deserialize, serde::Serialize, schemars::JsonSchema)]

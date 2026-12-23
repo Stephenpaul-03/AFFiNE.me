@@ -15,6 +15,11 @@ const LINK_PREVIEW_PATH = '/api/worker/link-preview';
 export function resolveLinkPreviewEndpoint(value: string, baseUrl: string) {
   if (!value.trim() || !URL.canParse(value, baseUrl)) return null;
   const endpoint = new URL(value, baseUrl);
+  if (
+    endpoint.hostname === 'local.invalid' ||
+    endpoint.origin !== new URL(baseUrl).origin
+  )
+    return null;
   return endpoint.pathname === LINK_PREVIEW_PATH ? endpoint.toString() : null;
 }
 

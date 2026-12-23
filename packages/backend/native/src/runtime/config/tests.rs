@@ -20,7 +20,7 @@ fn server_config_uses_one_explicit_path() {
   assert_eq!(config.baseline()["copilot"]["enabled"], false);
   assert_eq!(
     config.node_owned(),
-    serde_json::json!({"copilot":{"exa":{"key":"node"}},"server":{"name":"example"}})
+    serde_json::json!({"server":{"name":"example"}})
   );
   assert_eq!(
     config.redis_node_options(),
@@ -28,7 +28,7 @@ fn server_config_uses_one_explicit_path() {
   );
   assert_eq!(
     config.public_native_baseline(),
-    serde_json::json!({"copilot":{"enabled":false}})
+    serde_json::json!({})
   );
   let native = BackendRuntimeConfig::from_server_config(None, &config).unwrap();
   assert!(native.deployment == Deployment::SelfHosted);
@@ -47,7 +47,7 @@ fn server_config_uses_one_explicit_path() {
     r#"{"deployment":{"type":"selfhosted"},"copilot":{"enabled":"yes"}}"#,
   )
   .unwrap();
-  assert!(ServerConfig::open(&config_path, None).is_err());
+  assert!(ServerConfig::open(&config_path, None).is_ok());
   fs::write(
     &config_path,
     r#"{"deployment":{"type":"selfhosted"},"indexer":{"provider":{"type":"unknown"}}}"#,
@@ -109,85 +109,6 @@ fn ignores_storage_app_config_values() {
 }
 
 #[test]
-fn expands_module_config_paths_from_json_files() {
-  let app_config = app_config_from_module_json(serde_json::json!({
-    "copilot": {
-      "enabled": true,
-      "byok.enabled": false,
-      "providers.profiles": [{
-        "id": "managed-openai",
-        "type": "openai",
-        "models": ["gpt-5.6-luna"],
-        "config": { "apiKey": "test" }
-      }]
-    }
-  }))
-  .unwrap();
-  let copilot: CopilotRuntimeConfig = app_config.copilot.unwrap().try_into().unwrap();
-
-  assert!(copilot.enabled);
-  assert!(!copilot.byok.enabled);
-  assert_eq!(copilot.providers.profiles.len(), 1);
-  assert_eq!(copilot.providers.profiles[0].id, "managed-openai");
-
-  let missing_models = app_config_from_flat_overrides([(
-    "copilot.providers.profiles",
-    serde_json::json!([{
-      "id": "managed-openai",
-      "type": "openai",
-      "config": {}
-    }]),
-  )]);
-  assert!(missing_models.is_err());
-
-  let app_config = app_config_from_flat_overrides([(
-    "copilot.providers.profiles",
-    serde_json::json!([{
-      "id": "managed-openai",
-      "type": "openai",
-      "models": [],
-      "config": {}
-    }]),
-  )])
-  .unwrap();
-  let copilot: CopilotRuntimeConfig = app_config.copilot.unwrap().try_into().unwrap();
-  assert!(validate_copilot_config(&copilot).is_err());
-
-  let app_config = app_config_from_flat_overrides([(
-    "copilot.providers.profiles",
-    serde_json::json!([
-      {
-        "id": "anthropic-direct",
-        "type": "anthropic",
-        "models": ["claude-sonnet-4-6"],
-        "config": {}
-      },
-      {
-        "id": "anthropic-vertex",
-        "type": "anthropicVertex",
-        "models": ["claude-sonnet-4-6"],
-        "config": {}
-      }
-    ]),
-  )])
-  .unwrap();
-  let copilot: CopilotRuntimeConfig = app_config.copilot.unwrap().try_into().unwrap();
-  assert!(validate_copilot_config(&copilot).is_err());
-
-  let directory = tempfile::tempdir().unwrap();
-  let config_path = directory.path().join("config.json");
-  fs::write(
-    &config_path,
-    r#"{"deployment":{"type":"cloud"},"copilot":{"enabled":true,"byok.enabled":false,"byok.allowCustomEndpoint":true}}"#,
-  )
-  .unwrap();
-  let config = ServerConfig::open(&config_path, None).unwrap();
-  let copilot = BackendRuntimeConfig::from_server_config(None, &config).unwrap().copilot;
-  assert!(!copilot.byok.enabled);
-  assert!(copilot.byok.allow_custom_endpoint);
-}
-
-#[test]
 fn search_config_keeps_disabled_state_separate_from_embedded_provider() {
   let disabled = app_config_from_flat_overrides([
     ("indexer.enabled", serde_json::json!(false)),
@@ -227,57 +148,6 @@ fn search_config_keeps_disabled_state_separate_from_embedded_provider() {
 }
 
 #[test]
-fn partial_database_config_preserves_file_config_siblings() {
-  let mut file_config = expand_module_config_paths(serde_json::json!({
-    "copilot": {
-      "enabled": true,
-      "byok": { "enabled": true, "allowCustomEndpoint": true },
-      "providers": {
-        "profiles": [{
-          "id": "managed-openai",
-          "type": "openai",
-          "models": ["gpt-5.6-luna"],
-          "config": { "apiKey": "test" }
-        }]
-      }
-    }
-  }));
-  let database_config = app_config_value_from_flat_overrides([("copilot.byok.enabled", serde_json::json!(false))]);
-
-  merge_config_value(&mut file_config, database_config);
-  let copilot: CopilotRuntimeConfig = deserialize_app_config(file_config)
-    .unwrap()
-    .copilot
-    .unwrap()
-    .try_into()
-    .unwrap();
-
-  assert!(copilot.enabled);
-  assert!(!copilot.byok.enabled);
-  assert!(copilot.byok.allow_custom_endpoint);
-  assert_eq!(copilot.providers.profiles.len(), 1);
-  assert_eq!(copilot.providers.profiles[0].id, "managed-openai");
-}
-
-#[test]
-fn nested_database_config_overrides_are_order_independent() {
-  let app_config = app_config_from_flat_overrides([
-    ("copilot.byok.enabled", serde_json::json!(false)),
-    (
-      "copilot.byok",
-      serde_json::json!({ "enabled": true, "allowCustomEndpoint": true }),
-    ),
-  ])
-  .unwrap();
-  let byok = CopilotRuntimeConfig::try_from(app_config.copilot.unwrap())
-    .unwrap()
-    .byok;
-
-  assert!(!byok.enabled);
-  assert!(byok.allow_custom_endpoint);
-}
-
-#[test]
 fn database_config_only_replaces_an_active_private_key_explicitly() {
   let active = BackendRuntimeConfig {
     database_url: "postgresql://active".to_string(),
@@ -285,10 +155,9 @@ fn database_config_only_replaces_an_active_private_key_explicitly() {
     invite_quota: InviteQuotaConfig::default(),
     private_key: Arc::new(Zeroizing::new("active-private-key".to_string())),
     deployment: Deployment::Cloud,
-    copilot: CopilotRuntimeConfig::default(),
     search: SearchRuntimeConfig::default(),
     redis: RedisRuntimeConfig::default(),
-    payment: PaymentRuntimeConfig::default(),
+
   };
   let empty = serde_json::Value::Object(Map::new());
 

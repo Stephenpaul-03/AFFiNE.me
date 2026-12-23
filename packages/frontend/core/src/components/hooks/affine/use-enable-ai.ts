@@ -1,14 +1,14 @@
-import { ServerService } from '@affine/core/modules/cloud';
-import { FeatureFlagService } from '@affine/core/modules/feature-flag';
+import {
+  AIProviderSettingsService,
+  isLocalModel,
+} from '@affine/core/modules/ai-provider/settings';
 import { useLiveData, useService } from '@toeverything/infra';
 
-export const useEnableAI = () => {
-  const featureFlagService = useService(FeatureFlagService);
-  const aiFeature = useLiveData(featureFlagService.flags.enable_ai.$);
+export function useEnableOfficialAI() {
+  return false;
+}
 
-  const serverService = useService(ServerService);
-  const serverConfig = useLiveData(serverService.server.features$);
-  const aiConfig = serverConfig.copilot;
-
-  return aiFeature && aiConfig;
-};
+export function useEnableAI() {
+  const settings = useLiveData(useService(AIProviderSettingsService).settings$);
+  return isLocalModel(settings) && !!settings.endpoint && !!settings.model;
+}

@@ -90,9 +90,6 @@ vi.mock('@toeverything/infra', () => ({
   },
 }));
 
-vi.mock('../byok', () => ({
-  WorkspaceByokSetting: () => null,
-}));
 
 vi.mock('../../sub-page', () => ({
   SubPageProvider: ({ children }: { children: ReactNode }) => children,
@@ -105,10 +102,6 @@ vi.mock('./calendar/setting-panel', () => ({
 
 vi.mock('./mcp-server/setting-panel', () => ({
   McpServerSettingPanel: () => null,
-}));
-
-vi.mock('./readwise/setting-panel', () => ({
-  ReadwiseSettingPanel: () => null,
 }));
 
 import { IntegrationSetting } from '.';
@@ -127,42 +120,6 @@ describe('IntegrationSetting', () => {
   afterEach(() => {
     cleanup();
   });
-
-  const byokVisibilityCases = [
-    {
-      name: 'ordinary members',
-      info: { isOwner: false, isAdmin: false, isTeam: false },
-      visible: false,
-    },
-    {
-      name: 'owners',
-      info: { isOwner: true, isAdmin: false, isTeam: false },
-      visible: true,
-    },
-    {
-      name: 'admins in personal workspaces',
-      info: { isOwner: false, isAdmin: true, isTeam: false },
-      visible: true,
-    },
-    {
-      name: 'admins in team workspaces',
-      info: { isOwner: false, isAdmin: true, isTeam: true },
-      visible: true,
-    },
-  ];
-
-  for (const testCase of byokVisibilityCases) {
-    test(`shows BYOK integration for ${testCase.name}`, () => {
-      workspaceInfoState.info = testCase.info;
-      render(<IntegrationSetting />);
-
-      if (testCase.visible) {
-        expect(screen.getByText('AI BYOK')).not.toBeNull();
-      } else {
-        expect(screen.queryByText('AI BYOK')).toBeNull();
-      }
-    });
-  }
 
   test('hides MCP Server when Copilot is disabled', () => {
     serverFeatures.copilot = false;

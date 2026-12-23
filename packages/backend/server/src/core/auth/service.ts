@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@prisma/client';
 import type { CookieOptions, Request, Response } from 'express';
 import { assign, pick } from 'lodash-es';
@@ -24,10 +24,8 @@ import {
   BackendRuntimeProvider,
   type RuntimeQuotaSourceInput,
 } from '../backend-runtime';
-import { EntitlementService } from '../entitlement';
 import { AuthSessionService } from './auth-session';
 import { resolveCookiePrincipal } from './cookie-session';
-import { createDevUsers } from './dev';
 import {
   CSRF_COOKIE_NAME,
   getSessionOptionsFromRequest,
@@ -51,7 +49,7 @@ export function sessionUser(
 }
 
 @Injectable()
-export class AuthService implements OnApplicationBootstrap {
+export class AuthService {
   readonly cookieOptions: CookieOptions;
   static readonly sessionCookieName = SESSION_COOKIE_NAME;
   static readonly userCookieName = USER_COOKIE_NAME;
@@ -61,7 +59,6 @@ export class AuthService implements OnApplicationBootstrap {
     private readonly config: Config,
     private readonly models: Models,
     private readonly authSessions: AuthSessionService,
-    private readonly entitlement: EntitlementService,
     private readonly cache: Cache,
     private readonly rt: BackendRuntimeProvider,
     private readonly event: EventBus
@@ -72,12 +69,6 @@ export class AuthService implements OnApplicationBootstrap {
       path: '/',
       secure: this.config.server.https,
     };
-  }
-
-  async onApplicationBootstrap() {
-    if (env.dev) {
-      await createDevUsers(this.models, this.entitlement);
-    }
   }
 
   async canSignIn(email: string, req: Request) {

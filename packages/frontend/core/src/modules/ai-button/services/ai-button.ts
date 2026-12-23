@@ -19,16 +19,13 @@ export class AIButtonService extends Service {
   presentAIButton = effect(
     distinctUntilChanged(),
     throttleTime<boolean>(1000), // throttle time to avoid frequent calls
-    exhaustMapWithTrailing((present: boolean) => {
+    exhaustMapWithTrailing((_present: boolean) => {
       return fromPromise(async () => {
         if (!this.aiButtonProvider) {
           return;
         }
-        if (present) {
-          await this.aiButtonProvider.presentAIButton();
-        } else {
-          await this.aiButtonProvider.dismissAIButton();
-        }
+        // Native AI opened the upstream Copilot UI; local models use the editor.
+        await this.aiButtonProvider.dismissAIButton();
         return;
       }).pipe(
         catchError(err => {

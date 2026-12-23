@@ -305,13 +305,7 @@ export async function createApp(
         },
       },
     },
-    copilot: {
-      storage: {
-        provider: 'assetpack',
-        bucket: 'copilot',
-        config: { path: runtimeConfig.storagePath },
-      },
-    },
+
   });
 
   module.useCustomApplicationConstructor(TestingApp);

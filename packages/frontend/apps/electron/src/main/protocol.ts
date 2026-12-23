@@ -1,3 +1,5 @@
+import { guardSession } from './security/outbound';
+import { getAuthTransportSession } from './auth/transport';
 import path, { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -17,7 +19,7 @@ import {
   initializeAuthSessions,
   isManagedAuthEndpoint,
 } from './auth/auth-session';
-import { buildType, isDev } from './config';
+import { isDev } from './config';
 import { logger } from './logger';
 
 const webStaticDir = join(resourcesPath, 'web-static');
@@ -48,21 +50,6 @@ async function resolveWhitelistedLocalPath(filepath: string) {
   }
 
   throw new Error('Invalid filepath');
-}
-
-const apiBaseByBuildType: Record<typeof buildType, string> = {
-  stable: 'https://app.affine.pro',
-  beta: 'https://insider.affine.pro',
-  internal: 'https://insider.affine.pro',
-  canary: 'https://affine.fail',
-};
-
-function resolveApiBaseUrl() {
-  if (isDev && devServerBase) {
-    return devServerBase;
-  }
-
-  return apiBaseByBuildType[buildType] ?? apiBaseByBuildType.stable;
 }
 
 function buildTargetUrl(base: string, urlObject: URL) {
@@ -100,7 +87,9 @@ async function handleFileRequest(request: Request) {
       urlObject.pathname === '/graphql');
 
   if (isApiRequest) {
-    return proxyRequest(request, urlObject, resolveApiBaseUrl());
+    return new Response('Select a personal server in Storage & Sync.', {
+      status: 503,
+    });
   }
 
   const isFontRequest =
@@ -154,13 +143,6 @@ const needRefererDomains = [
   /^(?:[a-zA-Z0-9-]+\.)*googlevideo\.com$/,
 ];
 const defaultReferer = 'https://client.affine.local/';
-const affineDomains = [
-  /^(?:[a-z0-9-]+\.)*usercontent\.affine\.pro$/i,
-  /^(?:[a-z0-9-]+\.)*affine\.pro$/i,
-  /^(?:[a-z0-9-]+\.)*affine\.fail$/i,
-  /^(?:[a-z0-9-]+\.)*affine\.run$/i,
-];
-
 function setHeader(
   headers: Record<string, string[]>,
   name: string,
@@ -199,22 +181,9 @@ function ensureFrameAncestors(
   });
 }
 
-function allowCors(
-  headers: Record<string, string[]>,
-  origin: string = 'assets://.'
-) {
-  // Object-storage upload and Copilot URLs do not include application CORS headers.
-  setHeader(headers, 'Access-Control-Allow-Origin', origin);
-  setHeader(headers, 'Access-Control-Allow-Credentials', 'true');
-  setHeader(headers, 'Access-Control-Allow-Methods', 'GET, HEAD, PUT, OPTIONS');
-  setHeader(
-    headers,
-    'Access-Control-Allow-Headers',
-    '*, Authorization, Content-Type, Range'
-  );
-}
-
 export async function registerProtocol() {
+  guardSession(session.defaultSession);
+  guardSession(getAuthTransportSession());
   await initializeAuthSessions();
 
   protocol.handle('assets', request => {
@@ -226,7 +195,7 @@ export async function registerProtocol() {
       const { responseHeaders, url } = responseDetails;
       (async () => {
         if (responseHeaders) {
-          const { protocol, hostname } = new URL(url);
+          const { protocol } = new URL(url);
 
           // Adjust CORS for local assets and application-owned object storage.
           if (protocol === 'assets:') {
@@ -236,11 +205,6 @@ export async function registerProtocol() {
             delete responseHeaders['Access-Control-Allow-Headers'];
             setHeader(responseHeaders, 'X-Frame-Options', 'SAMEORIGIN');
             ensureFrameAncestors(responseHeaders, "'self'");
-          } else if (
-            (protocol === 'http:' || protocol === 'https:') &&
-            affineDomains.some(regex => regex.test(hostname))
-          ) {
-            allowCors(responseHeaders);
           }
         }
       })()

@@ -56,7 +56,6 @@ impl BackendRuntime {
       invalidation,
       config.deployment,
       self.permission_telemetry.clone(),
-      self.embedding_schema_ready().map_err(super::to_napi_error)?,
       input,
     )
     .await
@@ -72,7 +71,6 @@ impl BackendRuntime {
     append_updates(
       &pool,
       invalidation,
-      self.embedding_schema_ready().map_err(super::to_napi_error)?,
       input.workspace_id,
       input.doc_id,
       input.updates,
@@ -87,7 +85,6 @@ async fn append_authorized_updates(
   invalidation: Option<Arc<InvalidationRuntime>>,
   deployment: crate::runtime::Deployment,
   telemetry: super::permission::PermissionTelemetry,
-  embedding_schema_ready: bool,
   input: AppendWorkspaceDocUpdatesInputV1,
 ) -> Result<i64> {
   if input.updates.is_empty() {
@@ -179,7 +176,6 @@ async fn append_authorized_updates(
   append_updates_in(
     transaction,
     invalidation,
-    embedding_schema_ready,
     input.workspace_id,
     input.doc_id,
     input.updates,
@@ -191,7 +187,6 @@ async fn append_authorized_updates(
 pub(super) async fn append_updates(
   pool: &PgPool,
   invalidation: Option<Arc<InvalidationRuntime>>,
-  embedding_schema_ready: bool,
   workspace_id: String,
   doc_id: String,
   updates: Vec<Buffer>,
@@ -207,7 +202,6 @@ pub(super) async fn append_updates(
   append_updates_in(
     transaction,
     invalidation,
-    embedding_schema_ready,
     workspace_id,
     doc_id,
     updates,
@@ -219,7 +213,6 @@ pub(super) async fn append_updates(
 async fn append_updates_in(
   mut transaction: sqlx::Transaction<'_, sqlx::Postgres>,
   invalidation: Option<Arc<InvalidationRuntime>>,
-  embedding_schema_ready: bool,
   workspace_id: String,
   doc_id: String,
   updates: Vec<Buffer>,
@@ -234,7 +227,7 @@ async fn append_updates_in(
   let now = next_workspace_doc_update_timestamp(&mut transaction, &workspace_id, &doc_id)
     .await
     .map_err(super::to_napi_error)?;
-  invalidate_doc_blob_projection(&mut transaction, &workspace_id, &doc_id, embedding_schema_ready)
+  invalidate_doc_blob_projection(&mut transaction, &workspace_id, &doc_id)
     .await
     .map_err(super::to_napi_error)?;
   let mut timestamp = 0;
@@ -353,13 +346,6 @@ mod tests {
     let invalidation =
       InvalidationRuntime::start(&RedisRuntimeConfig { url: redis_url.clone() }, false, target.clone()).await;
     *runtime.invalidation.lock().await = Some(invalidation.clone());
-
-    let mut no_embedding = pool.begin().await?;
-    sqlx::query("ALTER TABLE IF EXISTS embedding_sources RENAME TO embedding_sources_test_hidden")
-      .execute(&mut *no_embedding)
-      .await?;
-    invalidate_doc_blob_projection(&mut no_embedding, &workspace_id, &doc_id, false).await?;
-    no_embedding.rollback().await?;
 
     let first = runtime
       .append_workspace_doc_updates_trusted_v1(AppendWorkspaceDocUpdatesTrustedInputV1 {

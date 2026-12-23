@@ -89,7 +89,6 @@ pub(in crate::runtime::backend_runtime) async fn execute(
   pool: PgPool,
   deployment: Deployment,
   telemetry: PermissionTelemetry,
-  embedding_schema_ready: bool,
   input: DomainCommandInputV1,
 ) -> RuntimeResult<DomainCommandOutcome> {
   let mut invalidations = input.invalidations();
@@ -200,7 +199,6 @@ pub(in crate::runtime::backend_runtime) async fn execute(
         workspace_id,
         doc_id,
         lifecycle,
-        embedding_schema_ready,
       )
       .await?
     }
@@ -221,7 +219,6 @@ pub(in crate::runtime::backend_runtime) async fn execute(
         workspace_id,
         update,
         expected_permission_generation,
-        embedding_schema_ready,
       )
       .await?
     }
@@ -238,7 +235,6 @@ pub(in crate::runtime::backend_runtime) async fn execute(
         workspace_id,
         doc_id,
         timestamp,
-        embedding_schema_ready,
       )
       .await?
     }
@@ -472,7 +468,6 @@ mod tests {
       pool.clone(),
       Deployment::Cloud,
       PermissionTelemetry::default(),
-      true,
       DomainCommandInputV1::AppendRootUpdate {
         actor_user_id: actor_user_id.clone(),
         workspace_id: workspace_id.clone(),
@@ -525,7 +520,6 @@ mod tests {
       pool.clone(),
       Deployment::Cloud,
       PermissionTelemetry::default(),
-      true,
       input(),
     )
     .await;
@@ -553,7 +547,6 @@ mod tests {
       pool.clone(),
       Deployment::Cloud,
       PermissionTelemetry::default(),
-      true,
       input(),
     )
     .await

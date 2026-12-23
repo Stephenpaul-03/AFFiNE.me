@@ -15,7 +15,7 @@
       '.gue .p2{color:#7A7A7A;line-height:22px;}',
       '</style>',
       '<div class="gue">',
-      '<img src="https://cdn.affine.pro/error.png" />',
+      '<svg aria-hidden="true" width="148" height="116" viewBox="0 0 148 116"><circle cx="74" cy="58" r="56" fill="#edf1ff"/><g stroke="#334168" stroke-width="4" stroke-linecap="round" fill="white"><rect x="28" y="25" width="92" height="67" rx="10"/><path d="M28 43h92M40 34h2m8 0h2M60 75q14-14 28 0M58 58h3m26 0h3"/></g></svg>',
       '<div>',
       '<p class="p1">Unsupported Environment</p>',
       '<p class="p2">',

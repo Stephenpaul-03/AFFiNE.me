@@ -9,6 +9,7 @@ import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 import { property } from 'lit/decorators.js';
 
 import type { AIItemGroupConfig } from '../../components/ai-item/types';
+import { usesLocalAIRequest } from '../../runtime/request/provider';
 
 export class EdgelessCopilotPanel extends WithDisposable(LitElement) {
   static override styles = css`
@@ -87,8 +88,10 @@ export class EdgelessCopilotPanel extends WithDisposable(LitElement) {
     const appTheme = this.host.std.get(ThemeProvider).app$.value;
     const chain = this._getChain();
     const groups = this.groups.reduce((pre, group) => {
-      const filtered = group.items.filter(item =>
-        item.showWhen?.(chain, 'edgeless', this.host)
+      const filtered = group.items.filter(
+        item =>
+          (!item.requiresOfficialAI || !usesLocalAIRequest()) &&
+          item.showWhen?.(chain, 'edgeless', this.host)
       );
 
       if (filtered.length > 0) pre.push({ ...group, items: filtered });

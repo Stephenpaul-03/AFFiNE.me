@@ -3,7 +3,6 @@ import { app, Menu } from 'electron';
 import { isMacOS } from '../../shared/utils';
 import { logger, revealLogFile } from '../logger';
 import { uiSubjects } from '../ui/subject';
-import { checkForUpdates } from '../updater';
 import {
   addTab,
   initAndShowMainWindow,
@@ -250,34 +249,9 @@ export function createApplicationMenu() {
       role: 'help',
       submenu: [
         {
-          label: 'Learn More',
-          click: async () => {
-            // oxlint-disable-next-line no-var-requires
-            const { shell } = require('electron');
-            await shell.openExternal('https://affine.pro/');
-          },
-        },
-        {
           label: 'Open log file',
           click: async () => {
             await revealLogFile();
-          },
-        },
-        {
-          label: 'Check for Updates',
-          click: async () => {
-            await initAndShowMainWindow();
-            await checkForUpdates();
-          },
-        },
-        {
-          label: 'Documentation',
-          click: async () => {
-            // oxlint-disable-next-line no-var-requires
-            const { shell } = require('electron');
-            await shell.openExternal(
-              'https://docs.affine.pro/docs/hello-bonjour-aloha-你好'
-            );
           },
         },
       ],

@@ -23,7 +23,7 @@ extension Optional {
 }
 
 @MainActor
-enum PaywallAuthGuard {
+enum NativeSignInGuard {
   private static let bridgeReadyTimeout: TimeInterval = 10
   private static let bridgePollIntervalNanoseconds: UInt64 = 200_000_000
 
@@ -53,41 +53,6 @@ enum PaywallAuthGuard {
     }
   }
 
-  static func hasProSubscription(in webView: WKWebView) async throws -> Bool {
-    let subscriptionState = try await fetchSubscriptionState(in: webView)
-    return hasActiveSubscription(subscriptionState["pro"])
-  }
-
-  static func hasAISubscription(in webView: WKWebView) async throws -> Bool {
-    let subscriptionState = try await fetchSubscriptionState(in: webView)
-    return hasActiveSubscription(subscriptionState["ai"])
-  }
-
-  private static func hasActiveSubscription(_ value: Any?) -> Bool {
-    guard let subscription = value as? [String: Any] else { return false }
-    let status = (subscription["status"] as? String)?.lowercased()
-    return status == "active" || status == "trialing"
-  }
-
-  private static func fetchSubscriptionState(in webView: WKWebView) async throws -> [String: Any] {
-    try await waitForBridgeFunctions(["getSubscriptionState"], in: webView)
-
-    let result = try await webView.callAsyncJavaScript(
-      "return await window.getSubscriptionState();",
-      contentWorld: .page
-    )
-
-    guard let subscriptionState = result as? [String: Any] else {
-      throw NSError(
-        domain: "PaywallAuthGuard",
-        code: -1,
-      userInfo: [NSLocalizedDescriptionKey: String(localized: "Unable to determine subscription status.")]
-      )
-    }
-
-    return subscriptionState
-  }
-
   private static func waitForNativeSignInBridge(in webView: WKWebView) async throws {
     try await waitForBridgeFunctions([
       "getCurrentUserIdentifier",
@@ -103,7 +68,7 @@ enum PaywallAuthGuard {
   private static func presentNativeSignIn(using webView: WKWebView) async throws -> Bool {
     guard let presenter = topMostPresenter(from: webView) else {
       throw NSError(
-        domain: "PaywallAuthGuard",
+        domain: "NativeSignInGuard",
         code: -1,
       userInfo: [NSLocalizedDescriptionKey: String(localized: "Unable to present sign-in.")]
       )
@@ -146,7 +111,7 @@ enum PaywallAuthGuard {
     }
 
     throw NSError(
-      domain: "PaywallAuthGuard",
+      domain: "NativeSignInGuard",
       code: -1,
       userInfo: [NSLocalizedDescriptionKey: String(localized: "AFFiNE is still loading. Please wait a moment and try again.")]
     )

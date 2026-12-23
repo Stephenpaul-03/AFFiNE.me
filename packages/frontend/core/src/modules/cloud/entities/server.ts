@@ -1,4 +1,4 @@
-import type { ServerFeature } from '@affine/graphql';
+import { ServerFeature } from '@affine/graphql';
 import {
   backoffRetry,
   effect,
@@ -14,6 +14,7 @@ import { ServerScope } from '../scopes/server';
 import { AuthService } from '../services/auth';
 import { FetchService } from '../services/fetch';
 import { GraphQLService } from '../services/graphql';
+import type { StorageProviderService } from '../services/storage-provider';
 import { ServerConfigStore } from '../stores/server-config';
 import type { ServerListStore } from '../stores/server-list';
 import type { ServerConfig, ServerMetadata } from '../types';
@@ -40,7 +41,14 @@ export class Server extends Entity<{
   }
   readonly serverMetadata = this.props.serverMetadata;
 
-  constructor(private readonly serverListStore: ServerListStore) {
+  get storageEnabled() {
+    return this.storageProvider.allows(this.serverMetadata);
+  }
+
+  constructor(
+    private readonly serverListStore: ServerListStore,
+    private readonly storageProvider: StorageProviderService
+  ) {
     super();
   }
 
@@ -59,7 +67,18 @@ export class Server extends Entity<{
   readonly isConfigRevalidating$ = new LiveData(false);
 
   readonly features$ = this.config$.map(config => {
-    return Array.from(new Set(config.features)).reduce((acc, cur) => {
+    return Array.from(
+      new Set(
+        config.features.filter(
+          feature =>
+            ![
+              ServerFeature.Payment,
+              ServerFeature.Copilot,
+              ServerFeature.CopilotEmbedding,
+            ].includes(feature)
+        )
+      )
+    ).reduce((acc, cur) => {
       acc[cur.toLowerCase() as LowercaseServerFeature] = true;
       return acc;
     }, {} as ServerFeatureRecord);
@@ -71,6 +90,7 @@ export class Server extends Entity<{
 
   readonly revalidateConfig = effect(
     exhaustMap(() => {
+      if (!this.storageEnabled) return [];
       return fromPromise(signal =>
         this.serverConfigStore.fetchServerConfig(this.baseUrl, signal)
       ).pipe(
@@ -99,6 +119,7 @@ export class Server extends Entity<{
   );
 
   async waitForConfigRevalidation(signal?: AbortSignal) {
+    if (!this.storageEnabled) return;
     try {
       this.revalidateConfig();
       await this.isConfigRevalidating$.waitFor(

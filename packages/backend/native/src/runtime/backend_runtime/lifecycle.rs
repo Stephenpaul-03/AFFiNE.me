@@ -4,11 +4,10 @@ use napi::Result;
 use sqlx::{Row, postgres::PgPoolOptions};
 
 use super::{
-  BackendRuntime, BackendRuntimeConfig, BackendRuntimeHealth, EmbeddingHealth, RuntimeError, RuntimeResult,
-  SearchRuntime, blob_access, embedding_schema_health, invalidation,
+  BackendRuntime, BackendRuntimeConfig, BackendRuntimeHealth, RuntimeError, RuntimeResult,
+  SearchRuntime, blob_access, invalidation,
   invalidation::{InvalidationHintV1, InvalidationTarget},
   napi_error,
-  payment::PaymentRuntime,
   quota_read_cache, to_napi_error,
 };
 
@@ -47,24 +46,29 @@ impl BackendRuntime {
       let config = baseline
         .with_db_overrides_from_server_config(&pool, &self.server_config)
         .await?;
+      // Do not run with existing commercial grants after removing the
+      // activation and renewal services. Leave historical records untouched.
+      let entitlement_table_exists: bool =
+        sqlx::query_scalar("SELECT to_regclass('entitlements') IS NOT NULL")
+          .fetch_one(&pool)
+          .await
+          .map_err(|e| RuntimeError::database("check entitlement schema", e))?;
+      if entitlement_table_exists && !self.script_mode {
+        let commercial_grants_exist: bool = sqlx::query_scalar(
+          "SELECT EXISTS (SELECT 1 FROM entitlements WHERE source <> 'builtin' AND status IN ('active', 'grace'))",
+        )
+        .fetch_one(&pool)
+        .await
+        .map_err(|e| RuntimeError::database("check existing commercial entitlements", e))?;
+        if commercial_grants_exist {
+          return Err(RuntimeError::config(
+            "existing commercial entitlements are not supported by this local-only runtime",
+          ));
+        }
+      }
       let deployment = config.deployment;
       let redis = config.redis.clone();
       self.update_config(config)?;
-      let config = self.config()?;
-      let payment = if config.payment.enabled || config.payment.revenuecat.is_some() {
-        Some(Arc::new(
-          PaymentRuntime::new(
-            &config.database_url,
-            &config.payment,
-            config.deployment,
-            config.private_key.as_str(),
-          )
-          .await?,
-        ))
-      } else {
-        None
-      };
-      *self.payment.lock().await = payment;
       let storage_baseline = self.server_config.object_storage().clone();
       let object_storage = storage_baseline.with_db_overrides(&pool).await?;
       *self
@@ -101,18 +105,7 @@ impl BackendRuntime {
         let target = Arc::new(invalidation::CompositeInvalidationTarget(targets));
         *self.invalidation.lock().await = Some(invalidation::InvalidationRuntime::start(&redis, true, target).await);
       }
-      if !self.script_mode && deployment == crate::runtime::Deployment::SelfHosted {
-        self.admit_offline_licenses(&pool).await?;
-      }
-      if payment_worker_enabled(self.role) {
-        let payment = self.payment.lock().await.as_ref().cloned();
-        let invalidation = self.invalidation.lock().await.as_ref().cloned();
-        if let (Some(payment), Some(invalidation)) = (payment, invalidation) {
-          payment.start_worker(invalidation).await;
-        }
-      }
 
-      let embedding_health = embedding_schema_health(&pool).await?;
       if !self.script_mode {
         let config = self.config()?;
         if config.search.enabled {
@@ -139,7 +132,7 @@ impl BackendRuntime {
       if self.script_mode {
         *self.search.lock().await = None;
       }
-      self.apply_embedding_health(pool.clone(), embedding_health).await
+      Ok(())
     }
     .await;
     if let Err(error) = initialized {
@@ -150,43 +143,19 @@ impl BackendRuntime {
 
     *guard = Some(pool);
     drop(guard);
-    if !self.script_mode && self.config()?.deployment == crate::runtime::Deployment::SelfHosted {
-      let result = tokio::time::timeout(std::time::Duration::from_secs(30), self.check_licenses(true)).await;
-      let (outcome, changes) = match result {
-        Ok(Ok(result)) => (
-          if result.transient_failure { "partial" } else { "success" },
-          result.changes.len(),
-        ),
-        _ => ("error", 0),
-      };
-      self.permission_telemetry.license_health(outcome, changes);
-    }
-    self.sync_license_health_worker().await?;
     Ok(())
   }
 
   async fn rollback_start(&self) {
-    if let Some(worker) = self.license_health_worker.lock().await.take() {
-      worker.stop().await;
-    }
-    if let Some(payment) = self.payment.lock().await.take() {
-      payment.stop().await;
-    }
     if let Some(invalidation) = self.invalidation.lock().await.take() {
       invalidation.stop().await;
     }
     self.search.lock().await.take();
-    if let Some(worker) = self.embedding_worker.lock().await.take() {
-      worker.stop().await;
-    }
-    self.embedding.lock().await.take();
     self.blob_access.lock().await.take();
     if let Some(cache) = self.quota_read_cache.lock().await.take() {
       cache.flush_metrics().await;
     }
-    if let Ok(mut health) = self.embedding_health.write() {
-      *health = EmbeddingHealth::disabled("runtime_not_started", None);
-    }
+
   }
 
   pub(super) async fn publish_invalidation(&self, hint: InvalidationHintV1) {
@@ -270,39 +239,13 @@ impl BackendRuntime {
       config.deployment,
       self.permission_telemetry.clone(),
     ));
-    let payment = if config.payment.enabled || config.payment.revenuecat.is_some() {
-      Some(Arc::new(
-        PaymentRuntime::new(
-          &config.database_url,
-          &config.payment,
-          config.deployment,
-          config.private_key.as_str(),
-        )
-        .await
-        .map_err(to_napi_error)?,
-      ))
-    } else {
-      None
-    };
-    let embedding = self.embedding.lock().await.as_ref().cloned();
-    if let Some(embedding) = embedding {
-      embedding
-        .reload_object_storage(Arc::clone(&object_storage))
-        .map_err(to_napi_error)?;
-    }
     let redis_config = config.redis.clone();
     let invalidation_blob_access = blob_access.clone();
     let invalidation_quota_cache = quota_read_cache.clone();
-    let active_payment = payment.clone();
-    let (previous_cache, previous_payment) = {
+    let previous_cache = {
       let mut search_guard = self.search.lock().await;
       let mut blob_access_guard = self.blob_access.lock().await;
       let mut quota_cache_guard = self.quota_read_cache.lock().await;
-      let mut payment_guard = self.payment.lock().await;
-      let mut token_providers = self
-        .managed_token_providers
-        .write()
-        .map_err(|_| napi_error("managed token provider cache lock poisoned"))?;
       let mut config_guard = self
         .config
         .write()
@@ -311,7 +254,6 @@ impl BackendRuntime {
         .object_storage
         .write()
         .map_err(|_| napi_error("object storage service lock poisoned"))?;
-      token_providers.clear();
       *config_guard = Arc::new(config);
       *object_storage_guard = object_storage;
       *search_guard = search;
@@ -319,10 +261,7 @@ impl BackendRuntime {
         service.start_stream_cleanup();
       }
       *blob_access_guard = blob_access;
-      (
-        quota_cache_guard.replace(quota_read_cache),
-        std::mem::replace(&mut *payment_guard, payment),
-      )
+      quota_cache_guard.replace(quota_read_cache)
     };
     let active_invalidation = if !self.script_mode {
       let mut targets: Vec<Arc<dyn invalidation::InvalidationTarget>> = Vec::with_capacity(3);
@@ -339,33 +278,11 @@ impl BackendRuntime {
       None
     };
     let previous_invalidation = std::mem::replace(&mut *self.invalidation.lock().await, active_invalidation.clone());
-    if payment_worker_enabled(self.role)
-      && let (Some(payment), Some(invalidation)) = (active_payment, active_invalidation)
-    {
-      payment.start_worker(invalidation).await;
-    }
     if let Some(cache) = previous_cache {
       cache.flush_metrics().await;
     }
     if let Some(invalidation) = previous_invalidation {
       invalidation.stop().await;
-    }
-    if let Some(payment) = previous_payment {
-      payment.stop().await;
-    }
-    self.sync_license_health_worker().await.map_err(to_napi_error)?;
-    Ok(())
-  }
-
-  async fn sync_license_health_worker(&self) -> RuntimeResult<()> {
-    let enabled = !self.script_mode
-      && self.role.owns_background()
-      && self.config()?.deployment == crate::runtime::Deployment::SelfHosted;
-    let mut worker = self.license_health_worker.lock().await;
-    if enabled && worker.is_none() {
-      *worker = Some(super::entitlement::LicenseHealthWorker::start(self.clone()));
-    } else if !enabled && let Some(active) = worker.take() {
-      active.stop().await;
     }
     Ok(())
   }
@@ -381,11 +298,6 @@ impl BackendRuntime {
         .unwrap_or(false),
       None => false,
     };
-    let embedding = self
-      .embedding_health
-      .read()
-      .map_err(|_| napi_error("embedding health lock poisoned"))?
-      .clone();
     let invalidation = self
       .invalidation
       .lock()
@@ -404,14 +316,7 @@ impl BackendRuntime {
     Ok(BackendRuntimeHealth {
       started: pool.is_some(),
       database_connected,
-      embedding,
       invalidation,
     })
   }
-}
-
-fn payment_worker_enabled(role: super::ServerRole) -> bool {
-  role.owns_background()
-    && (std::env::var("NODE_ENV").as_deref() != Ok("test")
-      || std::env::var("AFFINE_PAYMENT_WORKER").as_deref() == Ok("1"))
 }

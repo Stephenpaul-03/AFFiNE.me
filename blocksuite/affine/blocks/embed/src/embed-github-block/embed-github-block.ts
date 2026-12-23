@@ -98,24 +98,42 @@ export class EmbedGithubBlockComponent extends EmbedBlockComponent<
       });
     }
 
-    this.store.withoutTransact(() => {
-      if (!this.model.props.description && !this.model.props.title) {
-        this.refreshData();
-      } else {
-        this.refreshStatus();
-      }
-    });
-
     this.disposables.add(
       this.model.propsUpdated.subscribe(({ key }) => {
         if (key === 'url') {
-          this.refreshData();
+          this.activeEmbedUrl = '';
+          this.requestUpdate();
         }
       })
     );
   }
 
+  private activeEmbedUrl = '';
   override renderBlock() {
+    const source = this.model.props.url;
+    if (source && this.activeEmbedUrl !== source) {
+      let destination = '';
+      try {
+        destination = new URL(source).origin;
+      } catch {
+        return html`<span>${source}</span>`;
+      }
+      if (!destination.startsWith('https://'))
+        return html`<span>${source}</span>`;
+      return html`<button
+        type="button"
+        style="padding:10px 14px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere"
+        @click=${(event: MouseEvent) => {
+          event.stopPropagation();
+          if (!event.isTrusted) return;
+          this.activeEmbedUrl = source;
+          this.requestUpdate();
+          this.refreshData();
+        }}
+      >
+        Load GitHub · ${destination}
+      </button>`;
+    }
     const {
       title,
       githubType,

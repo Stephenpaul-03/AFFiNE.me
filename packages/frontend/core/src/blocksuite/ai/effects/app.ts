@@ -3,7 +3,6 @@ import { ActionImage } from '../chat-panel/actions/image';
 import { ActionImageToText } from '../chat-panel/actions/image-to-text';
 import { ActionMakeReal } from '../chat-panel/actions/make-real';
 import { ActionMindmap } from '../chat-panel/actions/mindmap';
-import { ActionSlides } from '../chat-panel/actions/slides';
 import { ActionText } from '../chat-panel/actions/text';
 import { AILoading } from '../chat-panel/ai-loading';
 import { ChatMessageAction } from '../chat-panel/message/action';
@@ -53,7 +52,6 @@ const appElements = {
   'action-image': ActionImage,
   'action-make-real': ActionMakeReal,
   'action-mindmap': ActionMindmap,
-  'action-slides': ActionSlides,
   'action-text': ActionText,
   'ai-loading': AILoading,
   'ai-chat-content': AIChatContent,

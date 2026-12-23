@@ -14,12 +14,10 @@ pub(super) enum NamespaceKind {
   BlobWorkspace,
   BlobComment,
   BlobCommentObjects,
-  CopilotWorkspace,
-  CopilotChat,
   Avatar,
 }
 
-pub(super) const NAMESPACE_SHARDS: [NamespaceShard; 8] = [
+pub(super) const NAMESPACE_SHARDS: [NamespaceShard; 4] = [
   NamespaceShard {
     scope: StorageScope::Blob,
     checkpoint_scope: "blob/workspaces",
@@ -42,34 +40,6 @@ pub(super) const NAMESPACE_SHARDS: [NamespaceShard; 8] = [
     kind: NamespaceKind::BlobCommentObjects,
   },
   NamespaceShard {
-    scope: StorageScope::Copilot,
-    checkpoint_scope: "copilot/workspace-files",
-    prefix: Some("workspace-files/"),
-    delimiter: Some("/"),
-    kind: NamespaceKind::CopilotWorkspace,
-  },
-  NamespaceShard {
-    scope: StorageScope::Copilot,
-    checkpoint_scope: "copilot/context-files",
-    prefix: Some("context-files/"),
-    delimiter: Some("/"),
-    kind: NamespaceKind::CopilotWorkspace,
-  },
-  NamespaceShard {
-    scope: StorageScope::Copilot,
-    checkpoint_scope: "copilot/artifacts",
-    prefix: Some("artifacts/"),
-    delimiter: Some("/"),
-    kind: NamespaceKind::CopilotWorkspace,
-  },
-  NamespaceShard {
-    scope: StorageScope::Copilot,
-    checkpoint_scope: "copilot/user-workspaces",
-    prefix: None,
-    delimiter: None,
-    kind: NamespaceKind::CopilotChat,
-  },
-  NamespaceShard {
     scope: StorageScope::Avatar,
     checkpoint_scope: "avatar/users",
     prefix: None,
@@ -83,9 +53,6 @@ pub(super) fn workspace_id_from_prefix(kind: NamespaceKind, prefix: &str) -> Opt
   let workspace_id = match (kind, segments.as_slice()) {
     (NamespaceKind::BlobWorkspace, [workspace_id]) if *workspace_id != "comment-attachments" => *workspace_id,
     (NamespaceKind::BlobComment, ["comment-attachments", workspace_id]) => *workspace_id,
-    (NamespaceKind::CopilotWorkspace, ["workspace-files" | "context-files" | "artifacts", workspace_id]) => {
-      *workspace_id
-    }
     _ => return None,
   };
   is_id_segment(workspace_id).then(|| workspace_id.to_string())

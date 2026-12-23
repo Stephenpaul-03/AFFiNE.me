@@ -6,7 +6,7 @@ import { lowerCase, omit } from 'lodash-es';
 
 import type {
   AIRequestActionEvent,
-  AIRequestService,
+  AIRequestRuntime,
 } from '../runtime/request';
 import { AIAppEvents } from './ai-app-events';
 
@@ -254,7 +254,7 @@ const toTrackedOptions = (
   };
 };
 
-export function setupTracker(requestService: AIRequestService) {
+export function setupTracker(requestService: AIRequestRuntime) {
   const upgradeSubscription = AIAppEvents.requestUpgradePlan.subscribe(() => {
     track.$.paywall.aiAction.viewPlans();
   });

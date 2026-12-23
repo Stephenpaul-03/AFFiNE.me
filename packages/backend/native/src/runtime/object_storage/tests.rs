@@ -103,7 +103,7 @@ fn storage_config(provider: &str, config: serde_json::Value) -> StorageProviderC
 #[test]
 fn resolves_storage_config_from_config_json_shape() {
   let defaults = backends_from_config_json("{}").unwrap();
-  for (scope, bucket) in [("blob", "blobs"), ("avatar", "avatars"), ("copilot", "copilot")] {
+  for (scope, bucket) in [("blob", "blobs"), ("avatar", "avatars")] {
     let backend = defaults.get(scope).unwrap();
     assert_eq!(backend.provider(), "fs");
     assert_eq!(backend.bucket(), bucket);
@@ -113,7 +113,7 @@ fn resolves_storage_config_from_config_json_shape() {
   )
   .unwrap();
   assert_eq!(configured.get("blob").unwrap().bucket(), "custom-blobs");
-  assert_eq!(configured.get("copilot").unwrap().bucket(), "copilot");
+  assert!(!configured.contains_key("copilot"));
   assert!(
     backends_from_flat_overrides([(
       "storages.blob.storage",

@@ -51,20 +51,13 @@ import { StaticFileModule } from './core/static-files';
 import { StorageApiModule, StorageWorkerModule } from './core/storage';
 import { StorageRuntimeModule } from './core/storage-runtime';
 import { SyncModule } from './core/sync';
-import { TelemetryModule } from './core/telemetry';
 import { UserModule } from './core/user';
 import { VersionModule } from './core/version';
 import { WorkspaceModule, WorkspaceWorkerModule } from './core/workspaces';
 import { Env, ServerRole } from './env';
 import { ModelsModule } from './models';
-import { CalendarModule, CalendarWorkerModule } from './plugins/calendar';
-import { CaptchaModule } from './plugins/captcha';
-import { CopilotModule, CopilotWorkerModule } from './plugins/copilot';
-import { GCloudModule } from './plugins/gcloud';
+import { CalendarModule } from './plugins/calendar';
 import { IndexerModule } from './plugins/indexer';
-import { LicenseModule } from './plugins/license';
-import { OAuthModule } from './plugins/oauth';
-import { PaymentModule } from './plugins/payment';
 import { WorkerModule } from './plugins/worker';
 import { ServerRealtimeHandlersModule } from './realtime-handlers.module';
 
@@ -178,9 +171,7 @@ export function buildAppModule(env: Env) {
       AuthWorkerModule,
       MailWorkerModule,
       NotificationWorkerModule,
-      CalendarWorkerModule,
-      WorkspaceWorkerModule,
-      CopilotWorkerModule
+      WorkspaceWorkerModule
     )
 
     // auth and business APIs are not part of the queue worker application
@@ -193,11 +184,7 @@ export function buildAppModule(env: Env) {
     // renderer server and front server
     .useIf(() => env.flavors.renderer || env.flavors.front, DocRendererModule)
     // sync server and front server
-    .useIf(
-      () => env.flavors.sync || env.flavors.front,
-      SyncModule,
-      TelemetryModule
-    )
+    .useIf(() => env.flavors.sync || env.flavors.front, SyncModule)
     .useIf(
       () => !env.flavors.graphql && (env.flavors.sync || env.flavors.front),
       ServerRealtimeHandlersModule
@@ -210,13 +197,7 @@ export function buildAppModule(env: Env) {
       StorageApiModule,
       ServerConfigResolverModule,
       WorkspaceModule,
-      LicenseModule,
-      PaymentModule,
-      CopilotModule,
-      CaptchaModule,
-      OAuthModule,
       CalendarModule,
-      TelemetryModule,
       CommentModule
     )
     // worker for and self-hosted API only for self-host and local development only
@@ -226,10 +207,7 @@ export function buildAppModule(env: Env) {
       SelfhostModule
     )
     // static frontend routes for front flavor
-    .useIf(() => env.flavors.front, StaticFileModule)
-
-    // gcloud
-    .useIf(() => env.gcp, GCloudModule);
+    .useIf(() => env.flavors.front, StaticFileModule);
 
   return factor.compile();
 }

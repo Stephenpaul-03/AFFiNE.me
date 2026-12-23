@@ -1,5 +1,3 @@
-import { nanoid } from 'nanoid';
-
 export type TrackProperties = Record<string, unknown> | undefined;
 
 export type Middleware = (
@@ -26,8 +24,6 @@ type TrackerState = {
   middlewares: Set<Middleware>;
 };
 
-const CLIENT_ID_KEY = 'affine_telemetry_client_id';
-
 export let trackerState = createTrackerState();
 
 export function resetTrackerState() {
@@ -36,14 +32,11 @@ export function resetTrackerState() {
 }
 
 function createTrackerState(): TrackerState {
-  const clientStorage = localStorageSafe();
-  const hasClientId = !!clientStorage?.getItem(CLIENT_ID_KEY);
-
   return {
-    enabled: true,
-    clientStorage,
-    clientId: readPersistentId(CLIENT_ID_KEY, clientStorage),
-    pendingFirstVisit: !hasClientId,
+    enabled: false,
+    clientStorage: null,
+    clientId: '',
+    pendingFirstVisit: false,
     sessionId: 0,
     sessionNumber: 0,
     lastActivityMs: 0,
@@ -68,32 +61,5 @@ function cleanupTrackerState(state: TrackerState) {
   }
   if (state.pageHideHandler && typeof window !== 'undefined') {
     window.removeEventListener('pagehide', state.pageHideHandler);
-  }
-}
-
-function readPersistentId(key: string, storage: Storage | null, renew = false) {
-  if (!storage) {
-    return nanoid();
-  }
-  if (!renew) {
-    const existing = storage.getItem(key);
-    if (existing) {
-      return existing;
-    }
-  }
-  const id = nanoid();
-  try {
-    storage.setItem(key, id);
-  } catch {
-    return id;
-  }
-  return id;
-}
-
-function localStorageSafe(): Storage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
   }
 }

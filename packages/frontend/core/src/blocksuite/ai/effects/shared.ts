@@ -24,7 +24,6 @@ import { WebCrawlTool } from '../components/ai-tools/web-crawl';
 import { WebSearchTool } from '../components/ai-tools/web-search';
 import { TextRenderer } from '../components/text-renderer';
 import { AIErrorWrapper } from '../messages/error';
-import { AISlidesRenderer } from '../messages/slides-renderer';
 import { AIAnswerWrapper } from '../messages/wrapper';
 import { registerMiniMindmapBlocks } from '../mini-mindmap';
 import {
@@ -35,7 +34,6 @@ import {
 const sharedRegistries = new WeakSet<CustomElementRegistry>();
 const sharedElements = {
   'ai-error-wrapper': AIErrorWrapper,
-  'ai-slides-renderer': AISlidesRenderer,
   'ai-answer-wrapper': AIAnswerWrapper,
   'chat-content-images': ChatContentImages,
   'chat-content-pure-text': ChatContentPureText,

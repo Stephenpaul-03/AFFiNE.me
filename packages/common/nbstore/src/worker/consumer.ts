@@ -2,7 +2,6 @@ import { OpConsumer } from '@toeverything/infra/op';
 
 import { type StorageConstructor } from '../impls';
 import { RealtimeManager } from '../realtime';
-import { TelemetryManager } from '../telemetry/manager';
 import type { WorkerManagerOps, WorkerOps } from './ops';
 import { StoreConsumer } from './store';
 
@@ -30,7 +29,6 @@ export class StoreManagerConsumer {
     return result;
   }
 
-  private readonly telemetry = new TelemetryManager();
   private readonly realtime = new RealtimeManager();
 
   constructor(
@@ -94,11 +92,11 @@ export class StoreManagerConsumer {
         this.storeDisposers.delete(key);
         return dispose();
       },
-      'telemetry.setContext': context => this.telemetry.setContext(context),
-      'telemetry.track': event => this.telemetry.track(event),
-      'telemetry.pageview': event => this.telemetry.pageview(event),
-      'telemetry.flush': () => this.telemetry.flush(),
-      'telemetry.getQueueState': () => this.telemetry.getQueueState(),
+      'telemetry.setContext': () => {},
+      'telemetry.track': () => ({ queued: false }),
+      'telemetry.pageview': () => ({ queued: false }),
+      'telemetry.flush': () => ({ ok: true, accepted: 0, dropped: 0 }),
+      'telemetry.getQueueState': () => ({ size: 0 }),
       'realtime.configure': context => this.realtime.setContext(context),
       'realtime.request': ({ op, input, timeoutMs }) =>
         this.realtime.request(op, input, { timeoutMs }),

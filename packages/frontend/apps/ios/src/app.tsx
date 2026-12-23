@@ -18,17 +18,15 @@ import {
   ServerScope,
   ServerService,
   ServersService,
-  SubscriptionService,
+
   ValidatorProvider,
 } from '@affine/core/modules/cloud';
 import { registerNativePreviewHandlers } from '@affine/core/modules/code-block-preview-renderer';
 import { GlobalDialogService } from '@affine/core/modules/dialogs';
 import { DocsService } from '@affine/core/modules/doc';
-import { FeatureFlagService } from '@affine/core/modules/feature-flag';
 import { GlobalContextService } from '@affine/core/modules/global-context';
 import { I18nProvider } from '@affine/core/modules/i18n';
 import { LifecycleService } from '@affine/core/modules/lifecycle';
-import { NativePaywallProvider } from '@affine/core/modules/paywall';
 import {
   configureLocalStorageStateStorageImpls,
   NbstoreProvider,
@@ -47,13 +45,12 @@ import { configureBrowserWorkspaceFlavours } from '@affine/core/modules/workspac
 import { getWorkerUrl } from '@affine/env/worker';
 import {
   OAuthProviderType,
-  refreshSubscriptionMutation,
-  requestApplySubscriptionMutation,
+
+
 } from '@affine/graphql';
 import { I18n } from '@affine/i18n';
 import { serveAuthRequests } from '@affine/mobile-shared/auth/channel';
 import { StoreManagerClient } from '@affine/nbstore/worker/client';
-import { setTelemetryTransport } from '@affine/track';
 import { Container } from '@blocksuite/affine/global/di';
 import {
   docLinkBaseURLMiddleware,
@@ -88,7 +85,6 @@ import { Hashcash } from './plugins/hashcash';
 import { ImagePicker } from './plugins/image-picker';
 import { NavigationGesture } from './plugins/navigation-gesture';
 import { NbStoreNativeDBApis } from './plugins/nbstore';
-import { PayWall } from './plugins/paywall';
 import { Preview } from './plugins/preview';
 import { shareInboxProvider } from './plugins/share-inbox';
 import {
@@ -98,23 +94,9 @@ import {
 } from './proxy';
 
 const storeManagerClient = createStoreManagerClient();
-setTelemetryTransport(storeManagerClient.telemetry);
 window.addEventListener('beforeunload', () => {
   storeManagerClient.dispose();
 });
-
-const waitForSubscriptionRevalidation = async (
-  subscriptionService: SubscriptionService,
-  fallbackMessage: string
-) => {
-  await subscriptionService.subscription.waitForRevalidation();
-  const error = subscriptionService.subscription.error$.value;
-  if (error) {
-    throw error instanceof Error
-      ? error
-      : new Error(getErrorMessage(error, fallbackMessage));
-  }
-};
 
 const framework = new Framework();
 configureCommonModules(framework);
@@ -284,12 +266,6 @@ framework.scope(ServerScope).override(AuthProvider, resolver => {
     },
   };
 });
-framework.impl(NativePaywallProvider, {
-  showPaywall: async (type: 'Pro' | 'AI') => {
-    await PayWall.showPayWall({ type });
-  },
-});
-
 const frameworkProvider = framework.provider();
 let cancelActiveRequestSignIn: (() => void) | null = null;
 let activeNativeSignInPromise: Promise<string | null> | null = null;
@@ -364,10 +340,6 @@ const getCurrentServerForNative = () => {
 };
 (window as any).getCurrentThemeMode = () => {
   return 'system';
-};
-(window as any).getAiButtonFeatureFlag = () => {
-  const featureFlagService = frameworkProvider.get(FeatureFlagService);
-  return featureFlagService.flags.enable_mobile_ai_button.value;
 };
 (window as any).getCurrentWorkspaceId = () => {
   const globalContextService = frameworkProvider.get(GlobalContextService);
@@ -644,60 +616,6 @@ const showNativeSignIn = async () => {
     workspaceRef?.dispose();
   }
 };
-(window as any).getSubscriptionState = async () => {
-  const globalContextService = frameworkProvider.get(GlobalContextService);
-  const currentServerId = globalContextService.globalContext.serverId.get();
-  const serversService = frameworkProvider.get(ServersService);
-  const defaultServerService = frameworkProvider.get(DefaultServerService);
-  const currentServer =
-    (currentServerId ? serversService.server$(currentServerId).value : null) ??
-    defaultServerService.server;
-  const subscriptionService = currentServer.scope.get(SubscriptionService);
-  await waitForSubscriptionRevalidation(
-    subscriptionService,
-    'Unable to refresh subscription state.'
-  );
-  return {
-    pro: subscriptionService.subscription.pro$.value,
-    ai: subscriptionService.subscription.ai$.value,
-  };
-};
-(window as any).updateSubscriptionState = async () => {
-  const globalContextService = frameworkProvider.get(GlobalContextService);
-  const currentServerId = globalContextService.globalContext.serverId.get();
-  const serversService = frameworkProvider.get(ServersService);
-  const defaultServerService = frameworkProvider.get(DefaultServerService);
-  const currentServer =
-    (currentServerId ? serversService.server$(currentServerId).value : null) ??
-    defaultServerService.server;
-  await currentServer.gql({
-    query: refreshSubscriptionMutation,
-  });
-  const subscriptionService = currentServer.scope.get(SubscriptionService);
-  await waitForSubscriptionRevalidation(
-    subscriptionService,
-    'Unable to refresh subscription state.'
-  );
-};
-(window as any).requestApplySubscription = async (transactionId: string) => {
-  const globalContextService = frameworkProvider.get(GlobalContextService);
-  const currentServerId = globalContextService.globalContext.serverId.get();
-  const serversService = frameworkProvider.get(ServersService);
-  const defaultServerService = frameworkProvider.get(DefaultServerService);
-  const currentServer =
-    (currentServerId ? serversService.server$(currentServerId).value : null) ??
-    defaultServerService.server;
-  await currentServer.gql({
-    query: requestApplySubscriptionMutation,
-    variables: { transactionId },
-  });
-  const subscriptionService = currentServer.scope.get(SubscriptionService);
-  await waitForSubscriptionRevalidation(
-    subscriptionService,
-    'Unable to refresh subscription state after purchase.'
-  );
-};
-
 // setup application lifecycle events, and emit application start event
 window.addEventListener('focus', () => {
   frameworkProvider.get(LifecycleService).applicationFocus();

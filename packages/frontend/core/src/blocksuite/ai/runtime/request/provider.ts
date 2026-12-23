@@ -1,8 +1,8 @@
-import type { AIRequestService } from './service';
+import type { AIRequestRuntime } from './service';
 
-let currentRequestService: AIRequestService | null = null;
+let currentRequestService: AIRequestRuntime | null = null;
 
-export function setAIRequestService(service: AIRequestService | null) {
+export function setAIRequestService(service: AIRequestRuntime | null) {
   currentRequestService = service;
 }
 
@@ -11,6 +11,10 @@ export function getAIRequestService() {
     throw new Error('AIRequestService is not initialized');
   }
   return currentRequestService;
+}
+
+export function usesLocalAIRequest() {
+  return currentRequestService?.local === true;
 }
 
 export function hasAIRequestService() {

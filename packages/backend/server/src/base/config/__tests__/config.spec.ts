@@ -63,12 +63,6 @@ test('should create config', async t => {
   );
 
   t.is(typeof config.auth.passwordRequirements.max, 'number');
-  t.deepEqual((await runtime.getByokPolicy()).allowedProviders, [
-    'anthropic',
-    'fal',
-    'gemini',
-    'openai',
-  ]);
 });
 
 test('should read static config from the shared handle', t => {
@@ -155,7 +149,6 @@ test('should read static config from the shared handle', t => {
     t.false(has(config, 'redis.ioredis'));
     t.true(JSON.parse(handle.redisNodeOptionsJson()).enableAutoPipelining);
     t.deepEqual(JSON.parse(handle.publicNativeBaselineJson()), {
-      copilot: { enabled: false },
       redis: { host: '127.0.0.1', db: 4 },
     });
     const cache = new CacheRedis(handle);
@@ -244,15 +237,6 @@ test('should validate config', t => {
     'Invalid app config for module `auth` with key `passwordRequirements`. Minimum length of password must be less than maximum length.'
   );
 
-  const [nativeError] = config.validate([
-    {
-      module: 'copilot',
-      key: 'byok.allowedProviders',
-      value: ['openai', 'openai'],
-    },
-  ])!;
-  t.true(nativeError instanceof InvalidAppConfig);
-  t.regex(nativeError.message, /supported and unique/);
 });
 
 test('should override correctly', t => {
@@ -362,9 +346,8 @@ test('should override with undefined fields', async t => {
   const configFactory = module.get(ConfigFactory);
 
   configFactory.override({
-    copilot: {
-      exa: {
-        key: '',
+    auth: {
+      passwordRequirements: {
         // @ts-expect-error undefined field
         unknown: '123',
       },
@@ -372,5 +355,5 @@ test('should override with undefined fields', async t => {
   });
 
   // @ts-expect-error undefined field
-  t.is(config.copilot.exa.unknown, '123');
+  t.is(config.auth.passwordRequirements.unknown, '123');
 });

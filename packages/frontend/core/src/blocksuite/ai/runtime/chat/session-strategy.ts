@@ -1,6 +1,6 @@
 import type { CopilotChatHistoryFragment } from '@affine/graphql';
 
-import type { AIRequestService } from '../request';
+import type { AIRequestRuntime } from '../request';
 import { type AIChatScope, type AIChatTab, createDraftTab } from './state';
 
 export type OpenSessionResult =
@@ -21,12 +21,12 @@ export type OpenSessionResult =
 export interface AIChatSessionStrategy {
   loadInitialSession(
     scope: AIChatScope,
-    request: AIRequestService
+    request: AIRequestRuntime
   ): Promise<CopilotChatHistoryFragment | null>;
   createDraftSession(scope: AIChatScope): AIChatTab;
   createSession(
     scope: AIChatScope,
-    request: AIRequestService,
+    request: AIRequestRuntime,
     options?: { pinned?: boolean }
   ): Promise<CopilotChatHistoryFragment | null | undefined>;
   canOpenAsTab(
@@ -40,7 +40,7 @@ export interface AIChatSessionStrategy {
 }
 
 export class DocAIChatSessionStrategy implements AIChatSessionStrategy {
-  async loadInitialSession(scope: AIChatScope, request: AIRequestService) {
+  async loadInitialSession(scope: AIChatScope, request: AIRequestRuntime) {
     if (scope.kind !== 'doc') return null;
     const pinned = await request.getSessions(scope.workspaceId, undefined, {
       pinned: true,
@@ -82,7 +82,7 @@ export class DocAIChatSessionStrategy implements AIChatSessionStrategy {
 
   createSession(
     scope: AIChatScope,
-    request: AIRequestService,
+    request: AIRequestRuntime,
     options: { pinned?: boolean } = {}
   ) {
     if (scope.kind !== 'doc') return Promise.resolve(null);
@@ -121,7 +121,7 @@ export class DocAIChatSessionStrategy implements AIChatSessionStrategy {
 }
 
 export class WorkspaceAIChatSessionStrategy implements AIChatSessionStrategy {
-  async loadInitialSession(scope: AIChatScope, request: AIRequestService) {
+  async loadInitialSession(scope: AIChatScope, request: AIRequestRuntime) {
     const sessions = await request.getSessions(scope.workspaceId, undefined, {
       pinned: true,
       limit: 1,
@@ -140,7 +140,7 @@ export class WorkspaceAIChatSessionStrategy implements AIChatSessionStrategy {
 
   createSession(
     scope: AIChatScope,
-    request: AIRequestService,
+    request: AIRequestRuntime,
     options: { pinned?: boolean } = {}
   ) {
     return request.createSessionWithHistory({
@@ -161,7 +161,7 @@ export class WorkspaceAIChatSessionStrategy implements AIChatSessionStrategy {
 }
 
 export class ForkAIChatSessionStrategy implements AIChatSessionStrategy {
-  async loadInitialSession(scope: AIChatScope, request: AIRequestService) {
+  async loadInitialSession(scope: AIChatScope, request: AIRequestRuntime) {
     if (
       scope.kind !== 'fork' &&
       scope.kind !== 'chat-block' &&
@@ -183,7 +183,7 @@ export class ForkAIChatSessionStrategy implements AIChatSessionStrategy {
 
   async createSession(
     scope: AIChatScope,
-    request: AIRequestService,
+    request: AIRequestRuntime,
     options: { pinned?: boolean } = {}
   ) {
     const docId = 'docId' in scope ? scope.docId : undefined;

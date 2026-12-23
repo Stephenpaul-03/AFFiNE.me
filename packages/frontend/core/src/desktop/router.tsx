@@ -1,4 +1,3 @@
-import { wrapCreateBrowserRouterV6 } from '@sentry/react';
 import { useEffect, useState } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import {
@@ -69,22 +68,6 @@ export const topLevelRoutes = [
         lazy: () => import('./pages/invite'),
       },
       {
-        path: '/upgrade-success',
-        lazy: () => import('./pages/upgrade-success'),
-      },
-      {
-        path: '/upgrade-success/team',
-        lazy: () => import('./pages/upgrade-success/team'),
-      },
-      {
-        path: '/upgrade-success/self-hosted-team',
-        lazy: () => import('./pages/upgrade-success/self-host-team'),
-      },
-      {
-        path: '/ai-upgrade-success',
-        lazy: () => import('./pages/ai-upgrade-success'),
-      },
-      {
         path: '/onboarding',
         lazy: () => import('./pages/onboarding'),
       },
@@ -93,19 +76,9 @@ export const topLevelRoutes = [
         lazy: () => import('./pages/redirect'),
       },
       {
-        path: '/subscribe',
-        lazy: () => import('./pages/subscribe'),
-      },
-      {
-        path: '/upgrade-to-team',
-        lazy: () => import('./pages/upgrade-to-team'),
-      },
-      {
         path: '/try-cloud',
         loader: () => {
-          return redirect(
-            `/sign-in?redirect_uri=${encodeURIComponent('/?initCloud=true')}`
-          );
+          return redirect('/');
         },
       },
       {
@@ -191,12 +164,7 @@ export const topLevelRoutes = [
   },
 ] satisfies [RouteObject, ...RouteObject[]];
 
-const createBrowserRouter = wrapCreateBrowserRouterV6(
-  reactRouterCreateBrowserRouter
-);
-export const router = (
-  window.SENTRY_RELEASE ? createBrowserRouter : reactRouterCreateBrowserRouter
-)(topLevelRoutes, {
+export const router = reactRouterCreateBrowserRouter(topLevelRoutes, {
   basename: environment.subPath,
   future: {
     v7_normalizeFormMethod: true,

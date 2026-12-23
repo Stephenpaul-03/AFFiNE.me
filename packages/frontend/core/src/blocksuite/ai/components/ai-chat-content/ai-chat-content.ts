@@ -324,9 +324,6 @@ export class AIChatContent extends SignalWatcher(
         .catch(console.error);
     }
 
-    // revalidate subscription to get the latest status
-    this.subscriptionService.subscription.revalidate();
-
     this._disposables.add(
       AIAppEvents.requestOpenWithChat.subscribe(
         (params: AIChatParams | null) => {
