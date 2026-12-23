@@ -26,6 +26,23 @@ function purpose(url: URL, resource: string) {
   return 'Send a network request (' + resource + ')';
 }
 
+function isDesktopDevRequest(url: URL, method: string) {
+  if (
+    process.env.NODE_ENV !== 'development' ||
+    process.env.DEV_SERVER_URL !== 'http://localhost:8080' ||
+    url.username ||
+    url.password ||
+    !['GET', 'HEAD'].includes(method)
+  ) {
+    return false;
+  }
+  if (url.origin === 'ws://localhost:8080') return url.pathname === '/ws';
+  return (
+    url.origin === 'http://localhost:8080' &&
+    !/^\/(api|graphql|socket\.io)(?:\/|$)/i.test(url.pathname)
+  );
+}
+
 export function guardSession(target: Session) {
   if (protectedSessions.has(target)) return;
   protectedSessions.add(target);
@@ -48,6 +65,10 @@ export function guardSession(target: Session) {
         'chrome-extension:',
       ].includes(url.protocol)
     ) {
+      callback({});
+      return;
+    }
+    if (isDesktopDevRequest(url, details.method)) {
       callback({});
       return;
     }
