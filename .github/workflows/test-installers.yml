@@ -1,0 +1,116 @@
+name: Local-only test installers
+on:
+  push:
+    branches: [ci/test-installers-22e10d097]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    uses: ./.github/workflows/release-desktop.yml
+    with:
+      build-type: canary
+      app-version: 0.27.5-canary.0
+      git-short-hash: 22e10d097
+      matrix: '{"include":[{"runner":"macos-15","platform":"darwin","arch":"arm64","rustTarget":"aarch64-apple-darwin","required":true}]}'
+  dmg:
+    needs: desktop
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-desktop-darwin-arm64
+      - name: Create Apple Silicon test disk image
+        run: |
+          tar -xzf candidate-darwin-arm64.tar.gz
+          app=$(find out -type d -name '*.app' -prune -print -quit)
+          test -d "$app"
+          mkdir image
+          ditto "$app" "image/$(basename "$app")"
+          codesign --force --deep --sign - "image/$(basename "$app")"
+          ln -s /Applications image/Applications
+          hdiutil create -srcfolder image -volname "AFFiNE Test" -format UDZO AFFiNE-22e10d097-arm64.dmg
+          hdiutil verify AFFiNE-22e10d097-arm64.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-arm64-dmg-22e10d097
+          path: AFFiNE-22e10d097-arm64.dmg
+          if-no-files-found: error
+  android:
+    name: Build Android app
+    runs-on: ubuntu-latest
+    env:
+      BUILD_TYPE: canary
+      AFFINE_ANDROID_CARGO_PROFILE: debug
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: ./.github/actions/setup-node
+        with:
+          extra-flags: workspaces focus @affine/monorepo @affine-tools/cli @affine/android
+          electron-install: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Setup Rust
+        uses: ./.github/actions/build-rust
+        with:
+          target: 'aarch64-linux-android'
+          package: 'affine_mobile_native'
+          no-build: 'true'
+
+      - name: Build Android web assets
+        run: yarn affine @affine/android build
+        env:
+          PUBLIC_PATH: '/'
+
+      - name: Write CI Firebase config
+        run: |
+          cat > packages/frontend/apps/android/App/app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "1",
+              "project_id": "affine-ci",
+              "storage_bucket": "affine-ci.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:1:android:0000000000000000",
+                  "android_client_info": {
+                    "package_name": "app.affine.pro"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "ci-placeholder"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Cap sync
+        run: yarn workspace @affine/android cap sync
+
+      - name: Build Android debug app
+        working-directory: packages/frontend/apps/android/App
+        run: ./gradlew :app:assembleCanaryDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk-22e10d097
+          path: packages/frontend/apps/android/App/app/build/outputs/apk/canary/debug/*.apk
+          if-no-files-found: error
