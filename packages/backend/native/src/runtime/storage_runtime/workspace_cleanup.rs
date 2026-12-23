@@ -93,23 +93,13 @@ impl StorageRuntime {
     self.delete_workspace_objects_for_users(workspace_id, &[]).await
   }
 
-  async fn delete_workspace_objects_for_users(&self, workspace_id: &str, user_ids: &[String]) -> napi::Result<i64> {
+  async fn delete_workspace_objects_for_users(&self, workspace_id: &str, _user_ids: &[String]) -> napi::Result<i64> {
     let mut deleted = 0_i64;
     for (scope, prefix) in [
       (StorageScope::Blob, format!("{workspace_id}/")),
       (StorageScope::Blob, format!("comment-attachments/{workspace_id}/")),
-      (StorageScope::Copilot, format!("workspace-files/{workspace_id}/")),
-      (StorageScope::Copilot, format!("context-files/{workspace_id}/")),
-      (StorageScope::Copilot, format!("artifacts/{workspace_id}/")),
     ] {
       deleted = deleted.saturating_add(self.delete_all_in_prefix(scope, &prefix).await?);
-    }
-    for user_id in user_ids {
-      deleted = deleted.saturating_add(
-        self
-          .delete_all_in_prefix(StorageScope::Copilot, &format!("{user_id}/{workspace_id}/"))
-          .await?,
-      );
     }
     Ok(deleted)
   }
@@ -270,7 +260,7 @@ impl StorageRuntime {
       .saturating_add(i64::try_from(page.entries.len() + page.common_prefixes.len()).unwrap_or(i64::MAX));
 
     match shard.kind {
-      NamespaceKind::BlobWorkspace | NamespaceKind::BlobComment | NamespaceKind::CopilotWorkspace => {
+      NamespaceKind::BlobWorkspace | NamespaceKind::BlobComment => {
         for prefix in &page.common_prefixes {
           if matches!(shard.kind, NamespaceKind::BlobWorkspace) && prefix == "comment-attachments/" {
             continue;
@@ -295,33 +285,6 @@ impl StorageRuntime {
           result.deleted_objects = result
             .deleted_objects
             .saturating_add(self.delete_orphan_comment_object(pool, entry).await?);
-        }
-      }
-      NamespaceKind::CopilotChat => {
-        let mut groups: HashMap<(String, String), Vec<ObjectListEntry>> = HashMap::new();
-        for entry in page.entries.iter().cloned() {
-          let segments = entry.key.split('/').collect::<Vec<_>>();
-          match segments.as_slice() {
-            [user_id, workspace_id, _]
-              if !matches!(*user_id, "workspace-files" | "context-files" | "artifacts")
-                && is_id_segment(user_id)
-                && is_id_segment(workspace_id) =>
-            {
-              groups
-                .entry(((*user_id).to_string(), (*workspace_id).to_string()))
-                .or_default()
-                .push(entry);
-            }
-            ["workspace-files" | "context-files" | "artifacts", ..] => {}
-            _ => record_unknown(result, &entry.key),
-          }
-        }
-        for ((user_id, workspace_id), entries) in groups {
-          result.deleted_objects = result.deleted_objects.saturating_add(
-            self
-              .delete_orphan_entries(pool, shard.scope, &workspace_id, Some(&user_id), entries)
-              .await?,
-          );
         }
       }
       NamespaceKind::Avatar => {

@@ -8,17 +8,12 @@ use super::{RuntimeError, RuntimeResult};
 
 mod admin;
 mod auth;
-mod copilot;
 mod file;
 mod napi;
 mod store;
 mod types;
 pub use admin::{AppConfigDescriptor, app_config_descriptors, validate_app_config_value};
 use auth::{AuthConfigFile, auth_limit};
-pub(crate) use copilot::{CopilotByokRuntimeConfig, CopilotManagedProfileConfig, CopilotRuntimeConfig};
-use copilot::{
-  CopilotRuntimeConfigFile, MANAGED_PROFILE_REQUIREMENTS, SUPPORTED_BYOK_PROVIDERS, validate_copilot_config,
-};
 pub(crate) use file::ServerConfig;
 #[cfg(test)]
 use file::expand_module_config_paths;
@@ -35,13 +30,8 @@ pub(crate) use types::{
   RedisRuntimeConfig, SearchRuntimeConfig,
 };
 
-use crate::llm::byok::ByokPolicy;
 
 impl BackendRuntimeConfig {
-  pub(crate) fn byok_policy(&self) -> ByokPolicy {
-    ByokPolicy::from(self.deployment, &self.copilot.byok)
-  }
-
   pub(crate) fn from_server_config(private_key: Option<String>, config: &ServerConfig) -> RuntimeResult<Self> {
     Self::from_value(private_key, config.baseline().clone(), config.deployment())
   }
@@ -72,12 +62,6 @@ impl BackendRuntimeConfig {
           .unwrap_or_default(),
       )),
       deployment,
-      copilot: app_config
-        .copilot
-        .take()
-        .map(TryInto::try_into)
-        .transpose()?
-        .unwrap_or_default(),
       search: app_config.indexer.map(Into::into).unwrap_or_default(),
       redis: RedisRuntimeConfig::from_sources(app_config.redis.take())?,
     }
@@ -115,12 +99,6 @@ impl BackendRuntimeConfig {
         .map(|key| Arc::new(Zeroizing::new(key)))
         .unwrap_or_else(|| Arc::clone(&self.private_key)),
       deployment: self.deployment,
-      copilot: app_config
-        .copilot
-        .take()
-        .map(TryInto::try_into)
-        .transpose()?
-        .unwrap_or_else(|| self.copilot.clone()),
       search: app_config
         .indexer
         .map(Into::into)
@@ -130,12 +108,7 @@ impl BackendRuntimeConfig {
     .validated()
   }
 
-  fn validated(mut self) -> RuntimeResult<Self> {
-    // The upstream hosted AI is not part of this local-only application.
-    // Legacy configuration must not reactivate it.
-    self.copilot = CopilotRuntimeConfig::default();
-    self.copilot.byok.enabled = false;
-    self.copilot.byok.allowed_providers.clear();
+  fn validated(self) -> RuntimeResult<Self> {
     if self.search.provider != "embedded" && self.search.endpoint.is_empty() {
       return Err(RuntimeError::config("remote search provider requires an endpoint"));
     }
@@ -161,7 +134,6 @@ struct AppConfigFile {
   oauth: Option<OAuthConfigFile>,
   db: Option<DbConfigFile>,
   crypto: Option<CryptoConfigFile>,
-  copilot: Option<CopilotRuntimeConfigFile>,
   indexer: Option<SearchRuntimeConfigFile>,
   redis: Option<RedisRuntimeConfigFile>,
 }

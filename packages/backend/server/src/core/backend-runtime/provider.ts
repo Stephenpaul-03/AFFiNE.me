@@ -14,7 +14,7 @@ import {
   type BackendRuntimeHealth,
   ServerConfigHandle,
 } from '../../native';
-import { BackendRuntimeOperations } from './copilot-operations';
+import { BackendRuntimeSearchOperations } from './search-operations';
 import { recordPermissionTelemetry } from './telemetry';
 
 export type {
@@ -61,7 +61,7 @@ declare global {
 
 @Injectable()
 export class BackendRuntimeProvider
-  extends BackendRuntimeOperations
+  extends BackendRuntimeSearchOperations
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
   private readonly logger = new Logger(BackendRuntimeProvider.name);

@@ -20,14 +20,12 @@ struct UpdateRow {
 
 struct DocCompactorStore {
   pool: PgPool,
-  embedding_schema_ready: bool,
 }
 
 impl DocCompactorStore {
-  fn new(pool: PgPool, embedding_schema_ready: bool) -> Self {
+  fn new(pool: PgPool) -> Self {
     Self {
       pool,
-      embedding_schema_ready,
     }
   }
 
@@ -46,7 +44,6 @@ impl DocCompactorStore {
       batch_limit,
       history_min_interval_ms,
       history_max_age_seconds,
-      self.embedding_schema_ready,
     )
     .await
   }
@@ -278,7 +275,6 @@ async fn compact_doc(
   batch_limit: i64,
   history_min_interval_ms: i64,
   history_max_age_seconds: i64,
-  embedding_schema_ready: bool,
 ) -> RuntimeResult<Option<(i64, bool)>> {
   let mut tx = pool
     .begin()
@@ -308,7 +304,7 @@ async fn compact_doc(
     return Ok(Some((0, false)));
   }
 
-  super::domain_command::invalidate_doc_blob_projection(&mut tx, workspace_id, doc_id, embedding_schema_ready).await?;
+  super::domain_command::invalidate_doc_blob_projection(&mut tx, workspace_id, doc_id).await?;
 
   let last = updates.last().expect("updates is not empty");
   let mut merge_inputs = Vec::with_capacity(updates.len() + usize::from(snapshot.is_some()));
@@ -388,7 +384,7 @@ impl BackendRuntime {
     }
 
     let Some((updates_merged, history_created)) =
-      DocCompactorStore::new(self.pool().await?, self.embedding_schema_ready()?)
+      DocCompactorStore::new(self.pool().await?)
         .compact_doc(
           &workspace_id,
           &doc_id,

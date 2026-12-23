@@ -4,8 +4,8 @@ use napi::Result;
 use sqlx::{Row, postgres::PgPoolOptions};
 
 use super::{
-  BackendRuntime, BackendRuntimeConfig, BackendRuntimeHealth, EmbeddingHealth, RuntimeError, RuntimeResult,
-  SearchRuntime, blob_access, embedding_schema_health, invalidation,
+  BackendRuntime, BackendRuntimeConfig, BackendRuntimeHealth, RuntimeError, RuntimeResult,
+  SearchRuntime, blob_access, invalidation,
   invalidation::{InvalidationHintV1, InvalidationTarget},
   napi_error,
   quota_read_cache, to_napi_error,
@@ -106,7 +106,6 @@ impl BackendRuntime {
         *self.invalidation.lock().await = Some(invalidation::InvalidationRuntime::start(&redis, true, target).await);
       }
 
-      let embedding_health = embedding_schema_health(&pool).await?;
       if !self.script_mode {
         let config = self.config()?;
         if config.search.enabled {
@@ -133,7 +132,7 @@ impl BackendRuntime {
       if self.script_mode {
         *self.search.lock().await = None;
       }
-      self.apply_embedding_health(pool.clone(), embedding_health).await
+      Ok(())
     }
     .await;
     if let Err(error) = initialized {
@@ -152,17 +151,11 @@ impl BackendRuntime {
       invalidation.stop().await;
     }
     self.search.lock().await.take();
-    if let Some(worker) = self.embedding_worker.lock().await.take() {
-      worker.stop().await;
-    }
-    self.embedding.lock().await.take();
     self.blob_access.lock().await.take();
     if let Some(cache) = self.quota_read_cache.lock().await.take() {
       cache.flush_metrics().await;
     }
-    if let Ok(mut health) = self.embedding_health.write() {
-      *health = EmbeddingHealth::disabled("runtime_not_started", None);
-    }
+
   }
 
   pub(super) async fn publish_invalidation(&self, hint: InvalidationHintV1) {
@@ -246,12 +239,6 @@ impl BackendRuntime {
       config.deployment,
       self.permission_telemetry.clone(),
     ));
-    let embedding = self.embedding.lock().await.as_ref().cloned();
-    if let Some(embedding) = embedding {
-      embedding
-        .reload_object_storage(Arc::clone(&object_storage))
-        .map_err(to_napi_error)?;
-    }
     let redis_config = config.redis.clone();
     let invalidation_blob_access = blob_access.clone();
     let invalidation_quota_cache = quota_read_cache.clone();
@@ -259,10 +246,6 @@ impl BackendRuntime {
       let mut search_guard = self.search.lock().await;
       let mut blob_access_guard = self.blob_access.lock().await;
       let mut quota_cache_guard = self.quota_read_cache.lock().await;
-      let mut token_providers = self
-        .managed_token_providers
-        .write()
-        .map_err(|_| napi_error("managed token provider cache lock poisoned"))?;
       let mut config_guard = self
         .config
         .write()
@@ -271,7 +254,6 @@ impl BackendRuntime {
         .object_storage
         .write()
         .map_err(|_| napi_error("object storage service lock poisoned"))?;
-      token_providers.clear();
       *config_guard = Arc::new(config);
       *object_storage_guard = object_storage;
       *search_guard = search;
@@ -316,11 +298,6 @@ impl BackendRuntime {
         .unwrap_or(false),
       None => false,
     };
-    let embedding = self
-      .embedding_health
-      .read()
-      .map_err(|_| napi_error("embedding health lock poisoned"))?
-      .clone();
     let invalidation = self
       .invalidation
       .lock()
@@ -339,7 +316,6 @@ impl BackendRuntime {
     Ok(BackendRuntimeHealth {
       started: pool.is_some(),
       database_connected,
-      embedding,
       invalidation,
     })
   }

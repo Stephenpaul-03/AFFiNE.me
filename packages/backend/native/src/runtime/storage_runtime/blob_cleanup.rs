@@ -469,7 +469,7 @@ mod tests {
   use super::*;
   use crate::runtime::{
     config::ServerConfig,
-    migrations::{EMBEDDING_TEST_LOCK, migrate_runtime_tables},
+    migrations::{DATABASE_TEST_LOCK, migrate_runtime_tables},
     object_storage::{FsStorageConfig, ObjectStorageService, StorageBackendConfig},
     storage_runtime::StorageRuntimeConfig,
   };
@@ -637,7 +637,7 @@ mod tests {
     let Ok(database_url) = std::env::var("DATABASE_URL") else {
       return;
     };
-    let _guard = EMBEDDING_TEST_LOCK.lock().await;
+    let _guard = DATABASE_TEST_LOCK.lock().await;
     let pool = PgPool::connect(&database_url).await.unwrap();
     let suffix = Uuid::new_v4().simple().to_string();
     let workspace_id = format!("blob-cleanup-ws-{suffix}");
@@ -690,7 +690,7 @@ mod tests {
   #[tokio::test]
   #[ignore = "requires DATABASE_URL and a migrated PostgreSQL database"]
   async fn blob_cleanup_projection_reprojects_reference_removal_before_deletion() -> AnyResult<()> {
-    let _guard = EMBEDDING_TEST_LOCK.lock().await;
+    let _guard = DATABASE_TEST_LOCK.lock().await;
     let fixture = blob_cleanup_fixture(true).await?;
     let _object_root = &fixture.object_root;
     fixture
@@ -766,7 +766,7 @@ mod tests {
   #[tokio::test]
   #[ignore = "requires DATABASE_URL and a migrated PostgreSQL database"]
   async fn blob_cleanup_projection_outdated_pending_and_failed_projections_fail_closed() -> AnyResult<()> {
-    let _guard = EMBEDDING_TEST_LOCK.lock().await;
+    let _guard = DATABASE_TEST_LOCK.lock().await;
     for status in ["fresh", "pending", "failed"] {
       let fixture = blob_cleanup_fixture(false).await?;
       let _object_root = &fixture.object_root;

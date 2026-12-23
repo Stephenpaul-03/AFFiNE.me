@@ -1,9 +1,7 @@
 import type { SettingTab } from '@affine/core/modules/dialogs/constant';
 import { FeatureFlagService } from '@affine/core/modules/feature-flag';
-import { EmbeddingSettings } from '@affine/core/modules/workspace-indexer-embedding';
 import { useI18n } from '@affine/i18n';
 import {
-  AiEmbeddingIcon,
   CollaborationIcon,
   IntegrationsIcon,
   PropertyIcon,
@@ -52,8 +50,6 @@ export const WorkspaceSetting = ({
       return <WorkspaceSettingStorage onCloseSetting={onCloseSetting} />;
     case 'workspace:integrations':
       return <IntegrationSetting scrollAnchor={scrollAnchor} />;
-    case 'workspace:embedding':
-      return <EmbeddingSettings />;
     default:
       return null;
   }
@@ -97,15 +93,6 @@ export const useWorkspaceSettingList = (): SettingSidebarItem[] => {
         title: t['Storage'](),
         icon: <SaveIcon />,
         testId: 'workspace-setting:storage',
-      },
-      {
-        key: 'workspace:embedding',
-        title:
-          t[
-            'com.affine.settings.workspace.indexer-embedding.embedding.title'
-          ](),
-        icon: <AiEmbeddingIcon />,
-        testId: 'workspace-setting:embedding',
       },
     ].filter((item): item is SettingSidebarItem => !!item);
   }, [hideCloudSurfaces, t]);

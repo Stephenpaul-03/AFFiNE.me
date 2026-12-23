@@ -23,7 +23,6 @@ pub(super) async fn recover(
   workspace_id: String,
   doc_id: String,
   timestamp: DateTime<Utc>,
-  embedding_schema_ready: bool,
 ) -> RuntimeResult<Value> {
   let command = DomainCommand::RecoverDoc { doc_id: doc_id.clone() };
   authorize_domain(
@@ -37,7 +36,7 @@ pub(super) async fn recover(
   .await?;
 
   lock_workspace_doc_update(transaction, &workspace_id, &doc_id).await?;
-  invalidate_doc_blob_projection(transaction, &workspace_id, &doc_id, embedding_schema_ready).await?;
+  invalidate_doc_blob_projection(transaction, &workspace_id, &doc_id).await?;
 
   let snapshot = sqlx::query_as::<_, LockedSnapshot>(
     "SELECT blob, updated_at FROM snapshots WHERE workspace_id=$1 AND guid=$2 FOR UPDATE",

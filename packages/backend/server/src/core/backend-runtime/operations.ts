@@ -42,10 +42,6 @@ export function backendRuntimeErrorCode(error: unknown) {
 export class BackendRuntimeCoreOperations {
   constructor(protected readonly runtime: RuntimeInstance) {}
 
-  copilotEnabled() {
-    return this.runtime.copilotEnabled();
-  }
-
   nodeCryptoPrivateKey() {
     return this.runtime.nodeCryptoPrivateKey();
   }
@@ -89,22 +85,6 @@ export class BackendRuntimeCoreOperations {
   ) {
     return this.measured('revokeAdminGrantV1', runtime =>
       runtime.revokeAdminGrantV1(...args)
-    );
-  }
-
-  getByokEntitlementV1(
-    ...args: Parameters<RuntimeInstance['getByokEntitlementV1']>
-  ) {
-    return this.measured('getByokEntitlementV1', runtime =>
-      runtime.getByokEntitlementV1(...args)
-    );
-  }
-
-  hasAiEntitlementV1(
-    ...args: Parameters<RuntimeInstance['hasAiEntitlementV1']>
-  ) {
-    return this.measured('hasAiEntitlementV1', runtime =>
-      runtime.hasAiEntitlementV1(...args)
     );
   }
 

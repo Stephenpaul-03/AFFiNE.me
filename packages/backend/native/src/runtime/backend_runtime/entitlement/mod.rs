@@ -1,4 +1,4 @@
-mod byok;
+mod commercial;
 mod mutation;
 mod subscription;
 

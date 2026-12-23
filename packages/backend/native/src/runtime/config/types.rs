@@ -3,7 +3,6 @@ use std::sync::Arc;
 use serde::Deserialize;
 use zeroize::Zeroizing;
 
-use super::CopilotRuntimeConfig;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Deployment {
@@ -17,7 +16,6 @@ pub(crate) struct BackendRuntimeConfig {
   pub(crate) invite_quota: InviteQuotaConfig,
   pub(crate) private_key: Arc<Zeroizing<String>>,
   pub(crate) deployment: Deployment,
-  pub(crate) copilot: CopilotRuntimeConfig,
   pub(crate) search: SearchRuntimeConfig,
   pub(crate) redis: RedisRuntimeConfig,
 }

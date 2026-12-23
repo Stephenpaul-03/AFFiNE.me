@@ -1,6 +1,6 @@
 use super::*;
 use crate::runtime::{
-  BackendRuntimeConfig, backend_runtime::tests::runtime_from_database_url, migrations::DATABASE_TEST_LOCK,
+  backend_runtime::tests::runtime_from_database_url, migrations::DATABASE_TEST_LOCK,
 };
 
 pub(super) async fn fixture(runtime: &BackendRuntime) -> (String, String) {
@@ -29,7 +29,7 @@ pub(super) async fn fixture(runtime: &BackendRuntime) -> (String, String) {
 }
 
 #[tokio::test]
-async fn authoritative_byok_and_mixed_owner_storage_use_current_facts() {
+async fn mixed_owner_storage_uses_current_facts() {
   let _guard = DATABASE_TEST_LOCK.lock().await;
   let Some(runtime) = runtime_from_database_url().await.unwrap() else {
     eprintln!("skipping PostgreSQL test: DATABASE_URL not set");
@@ -82,65 +82,4 @@ async fn authoritative_byok_and_mixed_owner_storage_use_current_facts() {
     .unwrap();
   assert_eq!(used, 200);
   tx.commit().await.unwrap();
-  assert!(
-    !runtime
-      .get_byok_entitlement_v1(workspace.clone(), Some(owner.clone()))
-      .await
-      .unwrap()
-      .local
-  );
-  runtime
-    .upsert_admin_grant_v1(RuntimeAdminGrantInput {
-      target_type: "user".into(),
-      target_id: owner.clone(),
-      plan: "ai".into(),
-      quantity: None,
-    })
-    .await
-    .unwrap();
-  assert!(runtime.has_ai_entitlement_v1(owner.clone()).await.unwrap());
-  let access = runtime
-    .get_byok_entitlement_v1(workspace.clone(), Some(owner.clone()))
-    .await
-    .unwrap();
-  assert!(access.local && access.server);
-  assert!(
-    !runtime
-      .get_byok_entitlement_v1("missing".into(), Some(owner.clone()))
-      .await
-      .unwrap()
-      .local
-  );
-  let cloud_config = runtime.config().unwrap();
-  *runtime.config.write().unwrap() = std::sync::Arc::new(BackendRuntimeConfig {
-    database_url: cloud_config.database_url.clone(),
-    auth: cloud_config.auth.clone(),
-    invite_quota: cloud_config.invite_quota.clone(),
-    private_key: std::sync::Arc::clone(&cloud_config.private_key),
-    deployment: Deployment::SelfHosted,
-    copilot: cloud_config.copilot.clone(),
-    search: cloud_config.search.clone(),
-    redis: cloud_config.redis.clone(),
-    payment: cloud_config.payment.clone(),
-  });
-  let access = runtime.get_byok_entitlement_v1(workspace.clone(), None).await.unwrap();
-  assert!(access.server && access.local);
-  let access = runtime
-    .get_byok_entitlement_v1(workspace.clone(), Some(owner))
-    .await
-    .unwrap();
-  assert!(access.server && access.local);
-  sqlx::query("DELETE FROM workspace_members WHERE workspace_id=$1 AND role='owner'")
-    .bind(&workspace)
-    .execute(&pool)
-    .await
-    .unwrap();
-  assert!(
-    runtime
-      .get_byok_entitlement_v1(workspace, None)
-      .await
-      .unwrap_err()
-      .to_string()
-      .contains("workspace_owner_not_found")
-  );
 }

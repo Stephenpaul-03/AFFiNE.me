@@ -25,7 +25,6 @@ pub(in crate::runtime) struct FsStorageConfig {
 struct ObjectStorageAppConfig {
   #[serde(default)]
   storages: Option<HashMap<String, Value>>,
-  copilot: Option<CopilotConfigFile>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -33,10 +32,6 @@ struct FsConfigFile {
   path: String,
 }
 
-#[derive(Debug, Default, Deserialize)]
-struct CopilotConfigFile {
-  storage: Option<StorageProviderConfig>,
-}
 
 impl StorageBackendConfig {
   pub(in crate::runtime) fn from_provider_config(
@@ -95,11 +90,6 @@ impl ObjectStorageAppConfig {
         backends.insert(scope.to_string(), backend);
       }
     }
-    if let Some(storage) = self.copilot.as_ref().and_then(|copilot| copilot.storage.clone())
-      && let Some(backend) = StorageBackendConfig::from_provider_config(Some(storage))?
-    {
-      backends.insert("copilot".to_string(), backend);
-    }
     Ok(backends)
   }
 
@@ -119,9 +109,6 @@ impl ObjectStorageAppConfig {
     {
       self.storages.get_or_insert_with(HashMap::new).extend(storages);
     }
-    if let Some(storage) = config.copilot.and_then(|copilot| copilot.storage) {
-      self.copilot.get_or_insert_default().storage = Some(storage);
-    }
   }
 }
 
@@ -131,9 +118,6 @@ fn default_object_storage_config() -> ObjectStorageAppConfig {
       ("blob.storage".to_string(), default_storage_provider_config("blobs")),
       ("avatar.storage".to_string(), default_storage_provider_config("avatars")),
     ])),
-    copilot: Some(CopilotConfigFile {
-      storage: Some(serde_json::from_value(default_storage_provider_config("copilot")).expect("storage default")),
-    }),
   }
 }
 
@@ -162,8 +146,7 @@ pub(super) fn backends_from_config_value(value: &Value) -> RuntimeResult<HashMap
 
 pub(super) async fn backends_from_db(pool: &PgPool) -> RuntimeResult<HashMap<String, StorageBackendConfig>> {
   let rows = match sqlx::query(
-    "SELECT id, value FROM app_configs WHERE id IN ('storages.blob.storage', 'storages.avatar.storage', \
-     'copilot.storage')",
+    "SELECT id, value FROM app_configs WHERE id IN ('storages.blob.storage', 'storages.avatar.storage')",
   )
   .fetch_all(pool)
   .await

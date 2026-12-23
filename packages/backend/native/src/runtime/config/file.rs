@@ -122,8 +122,6 @@ impl ServerConfig {
       ("auth", "passwordRequirements"),
       ("auth", "signInRateLimit"),
       ("auth", "trustedCloudflareHeaders"),
-      ("copilot", "exa"),
-      ("copilot", "unsplash"),
       ("db", "prisma"),
       ("storages", "avatar.publicPath"),
     ] {

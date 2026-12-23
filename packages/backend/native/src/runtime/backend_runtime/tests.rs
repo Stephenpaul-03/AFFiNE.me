@@ -60,26 +60,8 @@ async fn shared_config_file_database_schema_and_runtime_harness() -> AnyResult<(
   )?;
   let handle = ServerConfigHandle::new(config_path.to_string_lossy().into_owned(), None)?;
   ensure!(handle.inner.path() == config_path.canonicalize()?);
-  ensure!(
-    crate::runtime::app_config_descriptors("copilot".to_string())?
-      .iter()
-      .any(|descriptor| descriptor.key == "enabled" && descriptor.default_value == serde_json::json!(false))
-  );
-  ensure!(
-    crate::runtime::validate_app_config_value("copilot".to_string(), "enabled".to_string(), serde_json::json!(true))?
-      .is_empty()
-  );
-  ensure!(
-    !crate::runtime::validate_app_config_value(
-      "copilot".to_string(),
-      "enabled".to_string(),
-      serde_json::json!("true")
-    )?
-    .is_empty()
-  );
-
   let pool = PgPoolOptions::new().max_connections(2).connect(&database_url).await?;
-  let keys = ["copilot.enabled", "indexer.enabled", "storages.blob.storage"];
+  let keys = ["indexer.enabled", "storages.blob.storage"];
   let originals =
     sqlx::query("SELECT id, value, created_at, updated_at, last_updated_by FROM app_configs WHERE id = ANY($1)")
       .bind(keys)
@@ -97,7 +79,6 @@ async fn shared_config_file_database_schema_and_runtime_harness() -> AnyResult<(
       })
       .collect::<Vec<_>>();
   for (key, value) in [
-    ("copilot.enabled", serde_json::json!(false)),
     ("indexer.enabled", serde_json::json!(false)),
     (
       "storages.blob.storage",
@@ -126,7 +107,6 @@ async fn shared_config_file_database_schema_and_runtime_harness() -> AnyResult<(
     storage.start().await.map_err(|error| anyhow!(error.to_string()))?;
     let backend_health = runtime.health().await?;
     ensure!(backend_health.started && backend_health.database_connected);
-    ensure!(!runtime.config()?.copilot.enabled);
     let storage_health = storage.health().await?;
     ensure!(storage_health.started && storage_health.database_connected);
     ensure!(storage_health.bucket.as_deref() == Some("db-bucket"));
@@ -143,7 +123,6 @@ async fn shared_config_file_database_schema_and_runtime_harness() -> AnyResult<(
       .reload_config()
       .await
       .map_err(|error| anyhow!(error.to_string()))?;
-    ensure!(runtime.config()?.copilot.enabled);
     ensure!(storage.health().await?.bucket.as_deref() == Some("file-bucket"));
     Ok(())
   }
@@ -186,75 +165,6 @@ fn migrations_include_runtime_tables_without_worker_heartbeats() {
 }
 
 #[tokio::test]
-async fn migrations_enable_embedding_service_and_health_together() -> AnyResult<()> {
-  let _guard = pg_test_lock().lock().await;
-  let Some(mut runtime) = runtime_from_database_url().await? else {
-    return Ok(());
-  };
-  runtime.role = ServerRole::Frontend;
-
-  let pool = runtime.pool.lock().await.as_ref().unwrap().clone();
-  let mut blocker = None;
-  let mut worker = None;
-  let result: AnyResult<()> = async {
-    runtime
-      .run_migrations()
-      .await
-      .map_err(|error| anyhow!(error.to_string()))?;
-    let health = runtime
-      .embedding_health()
-      .await
-      .map_err(|error| anyhow!(error.to_string()))?;
-    ensure!(health.enabled);
-    ensure!(runtime.embedding.lock().await.is_some());
-    let transaction = blocker.insert(pool.begin().await?);
-    sqlx::query("LOCK TABLE embedding_indexes IN ACCESS EXCLUSIVE MODE")
-      .execute(&mut **transaction)
-      .await?;
-    worker = Some(embedding::EmbeddingWorker::start(runtime.embedding_service().await?));
-    tokio::time::timeout(Duration::from_secs(4), async {
-      loop {
-        let waiting: bool = sqlx::query_scalar(
-          "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' \
-           AND query LIKE '%SELECT index_fact.id FROM embedding_indexes%')",
-        )
-        .fetch_one(&pool)
-        .await?;
-        if waiting {
-          break;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-      }
-      Ok::<_, sqlx::Error>(())
-    })
-    .await??;
-    Ok(())
-  }
-  .await;
-  let stop = async {
-    if let Some(worker) = worker {
-      worker.stop().await;
-    }
-  };
-  tokio::pin!(stop);
-  let stopped = tokio::time::timeout(Duration::from_secs(1), &mut stop).await;
-  let rollback = if let Some(blocker) = blocker {
-    blocker.rollback().await
-  } else {
-    Ok(())
-  };
-  if stopped.is_err() {
-    stop.await;
-  }
-  let runtime_stop = runtime.stop().await;
-  result?;
-  stopped?;
-  rollback?;
-  runtime_stop.map_err(|error| anyhow!(error.to_string()))?;
-  Ok(())
-}
-
-#[tokio::test]
 async fn failed_start_rolls_back_resources_and_can_restart() -> AnyResult<()> {
   let _guard = pg_test_lock().lock().await;
   let Some(mut runtime) = runtime_from_database_url().await? else {
@@ -279,8 +189,6 @@ async fn failed_start_rolls_back_resources_and_can_restart() -> AnyResult<()> {
   assert!(runtime.quota_read_cache.lock().await.is_none());
   assert!(runtime.invalidation.lock().await.is_none());
   assert!(runtime.search.lock().await.is_none());
-  assert!(runtime.embedding.lock().await.is_none());
-  assert!(runtime.embedding_worker.lock().await.is_none());
 
   std::fs::write(&config_path, r#"{"deployment":{"type":"selfhosted"}}"#)?;
   runtime.server_config = Arc::new(ServerConfig::open(&config_path, None)?);
@@ -404,19 +312,14 @@ pub(super) async fn runtime_from_database_url() -> AnyResult<Option<BackendRunti
       invite_quota: Default::default(),
       private_key: Arc::new(zeroize::Zeroizing::new("test-private-key".to_string())),
       deployment: crate::runtime::Deployment::Cloud,
-      copilot: Default::default(),
       search: Default::default(),
       redis: Default::default(),
 
     }))),
     config_reload: Arc::new(Mutex::new(())),
     pool: Arc::new(Mutex::new(Some(pool))),
-    embedding_health: Arc::new(RwLock::new(super::EmbeddingHealth::disabled("test", None))),
     object_storage: Arc::new(RwLock::new(Arc::new(server_config.object_storage().clone()))),
-    embedding: Arc::new(Mutex::new(None)),
-    embedding_worker: Arc::new(Mutex::new(None)),
     search: Arc::new(Mutex::new(None)),
-    managed_token_providers: Arc::new(Default::default()),
     permission_telemetry: Default::default(),
     invalidation_events: Default::default(),
     blob_access: Arc::new(Mutex::new(None)),
@@ -595,12 +498,8 @@ async fn runtime_gate_sql_semantics_are_atomic_and_ttl_bound() {
       config: Arc::new(RwLock::new(runtime.config().unwrap())),
       config_reload: Arc::new(Mutex::new(())),
       pool: Arc::new(Mutex::new(Some(runtime.pool().await.unwrap()))),
-      embedding_health: Arc::new(RwLock::new(super::EmbeddingHealth::disabled("test", None))),
       object_storage: Arc::new(RwLock::new(runtime.object_storage().unwrap())),
-      embedding: Arc::new(Mutex::new(None)),
-      embedding_worker: Arc::new(Mutex::new(None)),
       search: Arc::new(Mutex::new(None)),
-      managed_token_providers: Arc::new(Default::default()),
       permission_telemetry: Default::default(),
       invalidation_events: Default::default(),
       blob_access: Arc::new(Mutex::new(None)),

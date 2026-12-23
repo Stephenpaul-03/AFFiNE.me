@@ -92,25 +92,13 @@ test('backend-runtime provider measures explicit typed methods', async t => {
   const provider = new BackendRuntimeProvider(serverConfig);
   const runtime = {
     cleanupExpiredRuntimeStates: Sinon.stub().resolves(3),
-    assertCopilotRoute: Sinon.stub().resolves(),
   };
   (provider as unknown as { runtime: typeof runtime }).runtime = runtime;
 
   const result = await provider.cleanupExpiredRuntimeStates(1000);
-  const routeInput = {
-    slot: 'transcript.audio',
-    access: {
-      routeAllowed: true,
-      managedTier: 'Standard' as const,
-      serverByok: true,
-      localByok: false,
-    },
-  };
-  await provider.assertCopilotRoute(routeInput);
 
   t.is(result, 3);
   t.true(runtime.cleanupExpiredRuntimeStates.calledOnceWithExactly(1000));
-  t.true(runtime.assertCopilotRoute.calledOnceWithExactly(routeInput));
 });
 
 test('blob authorization and missing sources retain HTTP error statuses', async t => {

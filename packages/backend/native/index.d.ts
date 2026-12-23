@@ -12,16 +12,6 @@ export declare class BackendRuntime {
   getBlobV1(input: any): Promise<RuntimeAuthorizedBlobV1>
   readBlobStreamChunkV1(streamId: string): Promise<RuntimeBlobChunkV1>
   closeBlobStreamV1(streamId: string): Promise<void>
-  listByokProfiles(workspaceId: string): Promise<Array<ByokProfileOutput>>
-  getByokPolicy(): ByokPolicyOutput
-  createByokProfile(input: CreateByokProfileInput): Promise<ByokProfileOutput>
-  replaceByokProfile(input: ReplaceByokProfileInput): Promise<ByokProfileOutput>
-  rotateByokCredential(input: RotateByokCredentialInput): Promise<ByokProfileOutput>
-  probeByokProfile(input: ProbeByokProfileInput): Promise<ByokProbeResultOutput>
-  probeByokDraft(input: ProbeByokDraftInput): Promise<ByokProbeResultOutput>
-  deleteByokProfile(workspaceId: string, profileId: string): Promise<boolean>
-  reorderByokProfiles(input: ReorderByokProfilesInput): Promise<Array<ByokProfileOutput>>
-  createByokLocalLease(input: CreateByokLocalLeaseInput): Promise<ByokLocalLeaseOutput>
   saveAppConfig(actor: string | undefined | null, commands: Array<AppConfigCommand>): Promise<Array<string>>
   getUserQuotaStateV1(userId: string): Promise<RuntimeUserQuotaState>
   getWorkspaceQuotaStateV1(workspaceId: string): Promise<RuntimeWorkspaceQuotaState>
@@ -31,15 +21,11 @@ export declare class BackendRuntime {
   searchAuthorized(actorUserId: string, workspaceId: string, request: RuntimeSearchRequest): Promise<SearchOperationOutput>
   aggregateAuthorized(actorUserId: string, workspaceId: string, request: RuntimeAggregateRequest): Promise<SearchOperationOutput>
   searchEnabled(): boolean
-  copilotEnabled(): boolean
   nodeCryptoPrivateKey(): string
   reconcileSearchProjection(limit?: number | undefined | null): Promise<number>
   authorizePermissionV1(input: any): Promise<any>
   executeDomainCommandV1(input: any): Promise<any>
   searchStatus(): Promise<any>
-  executeCopilotStream(input: CopilotExecuteInput, maxSteps: number, callback: ((err: Error | null, arg: string) => void), toolCallback: ((err: Error | null, arg: string) => Promise<string>)): Promise<CopilotStreamHandle>
-  executeCopilot(input: CopilotExecuteInput): Promise<string>
-  assertCopilotRoute(input: CopilotRouteCheckInput): Promise<void>
   /**
    * Merge pending doc updates with y-octo and persist the merged snapshot.
    *
@@ -54,21 +40,7 @@ export declare class BackendRuntime {
   createDocHistory(input: RuntimeDocHistoryInput): Promise<boolean>
   appendWorkspaceDocUpdatesV1(input: AppendWorkspaceDocUpdatesInputV1): Promise<number>
   appendWorkspaceDocUpdatesTrustedV1(input: AppendWorkspaceDocUpdatesTrustedInputV1): Promise<number>
-  embeddingHealth(): Promise<EmbeddingHealth>
-  syncEmbeddingState(input: SyncEmbeddingStateInput): Promise<RuntimeEmbeddingWorkspaceState>
-  embeddingQueueCounts(): Promise<RuntimeEmbeddingQueueCounts>
-  embeddingWorkspaceProgress(workspaceId: string): Promise<RuntimeEmbeddingProgress>
-  putWorkspaceArtifact(input: PutWorkspaceArtifactInput, body: Buffer): Promise<RuntimeWorkspaceArtifact>
-  ensureWorkspaceBlobArtifact(input: EnsureWorkspaceBlobArtifactInput): Promise<RuntimeWorkspaceArtifact>
-  cleanupUnreferencedArtifacts(limit: number): Promise<number>
-  setArtifactLibraryOwned(workspaceId: string, artifactId: string, libraryOwned: boolean, displayName?: string | undefined | null): Promise<RuntimeWorkspaceArtifact>
-  compileTurnScope(input: CompileScopeInput): Promise<RuntimeTurnScopeSnapshot>
-  readEmbeddingSourceContent(input: ReadEmbeddingSourceContentInput): Promise<RuntimeEmbeddingSourceContent>
-  matchEmbeddingCandidates(input: MatchEmbeddingCandidatesInput): Promise<Array<RuntimeEmbeddingCandidate>>
-  cancelEmbeddingCandidateRequest(requestId: string): Promise<void>
-  hasAiEntitlementV1(userId: string): Promise<boolean>
   hasWorkspaceCommercialEntitlementV1(workspaceId: string): Promise<boolean>
-  getByokEntitlementV1(workspaceId: string, actorId?: string | undefined | null): Promise<RuntimeByokEntitlement>
   upsertAdminGrantV1(input: RuntimeAdminGrantInput): Promise<void>
   revokeAdminGrantV1(targetType: string, targetId: string): Promise<void>
   putRuntimeGateIfAbsent(key: string, ttlMs: number): Promise<boolean>
@@ -110,10 +82,6 @@ export declare class BackendRuntime {
   reserveWorkspaceSeatsV1(input: RuntimeSeatReservationInput): Promise<RuntimeSeatReservationDecision>
   reserveStorageQuotaV1(input: RuntimeStorageReservationInput): Promise<RuntimeStorageReservationDecision>
   constructor(serverConfig: ServerConfigHandle, privateKey?: string | undefined | null, permissionTelemetry?: (((err: Error | null, arg: string) => void)) | undefined | null, invalidationEvents?: (((err: Error | null, arg: string) => void)) | undefined | null)
-}
-
-export declare class CopilotStreamHandle {
-  abort(): void
 }
 
 export declare class ServerConfigHandle {
@@ -165,9 +133,6 @@ export declare class StorageRuntime {
   abortMultipartUpload(scope: string, key: string, uploadId: string): Promise<boolean>
 }
 
-export declare class Tokenizer {
-  count(content: string, allowedSpecial?: Array<string> | undefined | null): number
-}
 
 /**
  * Adds a document ID to the workspace root doc's meta.pages array.
@@ -244,7 +209,6 @@ export declare function authorizeReservedDocSubject(userId: string, workspaceId:
 export interface BackendRuntimeHealth {
   started: boolean
   databaseConnected: boolean
-  embedding: EmbeddingHealth
   invalidation: InvalidationHealth
 }
 
@@ -252,161 +216,8 @@ export declare function buildPublicRootDoc(rootDocBin: Buffer, docMetas: Array<P
 
 export declare function buildSafeCallbackUrl(input: string, baseUrl: string, allowedOrigins: Array<string>, queryPairs: Array<UrlQueryPair>): string
 
-export interface BuiltInManagedTarget {
-  id: string
-  displayName: string
-  minimumTier: BuiltInManagedTargetTier
-}
-
 export type BuiltInManagedTargetTier =  'Standard'|
 'Premium';
-
-export interface BuiltInPromptRenderContract {
-  name: string
-  renderParams: Record<string, any>
-}
-
-export interface BuiltInPromptSessionContract {
-  name: string
-  turns: Array<PromptMessageContract>
-  renderParams: Record<string, any>
-}
-
-export interface BuiltInPromptSpec {
-  name: string
-  action?: string
-  config?: any
-  params?: Record<string, PromptParamSpec>
-  builtins?: Array<PromptBuiltin>
-  messages: Array<PromptSpecMessage>
-}
-
-export interface BuiltInRouteOptions {
-  routeId: string
-  standardDefaultTargetId?: string
-  premiumDefaultTargetId?: string
-  choices: Array<BuiltInManagedTarget>
-}
-
-export interface ByokCapabilityInput {
-  input: Array<string>
-  output: Array<string>
-  features: Array<string>
-  attachmentKinds: Array<string>
-  attachmentSources: Array<string>
-}
-
-export interface ByokCatalogModelOutput {
-  modelId: string
-  displayName: string
-  recommended: boolean
-  capabilities: Array<ByokCapabilityInput>
-}
-
-export interface ByokCatalogOutput {
-  version: string
-  providers: Array<ByokCatalogProviderOutput>
-}
-
-export interface ByokCatalogProviderOutput {
-  provider: string
-  models: Array<ByokCatalogModelOutput>
-}
-
-export interface ByokEndpointInput {
-  kind: string
-  url?: string
-  dialect?: string
-}
-
-export interface ByokLocalLeaseOutput {
-  leaseId: string
-  expiresAtMs: number
-}
-
-export interface ByokModelDeclarationInput {
-  modelId: string
-  enabled: boolean
-  capabilities: Array<ByokCapabilityInput>
-}
-
-export interface ByokModelProbeCheckOutput {
-  operation: string
-  status: ByokProbeStatusOutput
-}
-
-export interface ByokModelProbeOutput {
-  modelId: string
-  checks: Array<ByokModelProbeCheckOutput>
-}
-
-export interface ByokPolicyOutput {
-  enabled: boolean
-  allowedProviders: Array<string>
-  customEndpointMode: string
-  privateEndpointSupported: boolean
-}
-
-export interface ByokProbeCheckInput {
-  modelId: string
-  operation: string
-}
-
-export interface ByokProbeResultOutput {
-  definitionFingerprint: string
-  stale: boolean
-  connection: ByokProbeStatusOutput
-  models: Array<ByokModelProbeOutput>
-}
-
-export interface ByokProbeStatusOutput {
-  kind: string
-  testedAtMs?: number
-  errorKind?: string
-}
-
-export interface ByokProfileDefinitionInput {
-  endpoint: ByokEndpointInput
-  models: Array<ByokModelDeclarationInput>
-}
-
-export interface ByokProfileOrderInput {
-  profileId: string
-  expectedRevision: number
-}
-
-export interface ByokProfileOutput {
-  profileId: string
-  workspaceId: string
-  provider: string
-  name: string
-  description?: string
-  definition: ByokProfileDefinitionInput
-  enabled: boolean
-  sortOrder: number
-  revision: number
-  validation?: ByokValidationOutput
-}
-
-export interface ByokValidationOutput {
-  definitionFingerprint: string
-  credentialGeneration: number
-  connection: ByokProbeStatusOutput
-  models: Array<ByokModelProbeOutput>
-}
-
-export interface CanonicalChatRequestContract {
-  model: string
-  messages: Array<PromptMessageContract>
-  maxTokens?: number
-  temperature?: number
-  tools?: Array<ToolContract>
-  include?: Array<string>
-  reasoning?: any
-  responseSchema?: any
-  attachmentCapability?: CapabilityAttachmentContract
-  middleware?: any
-}
 
 export interface CanonicalDocumentIdentity {
   workspaceId: string
@@ -416,47 +227,6 @@ export interface CanonicalDocumentIdentity {
 }
 
 export declare function canonicalizeDocumentIdentity(rawId: string, workspaceHint?: string | undefined | null): CanonicalDocumentIdentity
-
-export interface CanonicalStructuredRequestContract {
-  model: string
-  messages: Array<PromptMessageContract>
-  schema?: any
-  maxTokens?: number
-  temperature?: number
-  reasoning?: any
-  strict?: boolean
-  responseMimeType?: string
-  attachmentCapability?: CapabilityAttachmentContract
-  middleware?: any
-}
-
-export interface CapabilityAttachmentContract {
-  kinds: Array<'image' | 'audio' | 'file'>
-  sourceKinds?: Array<'url' | 'data' | 'bytes' | 'file_handle'>
-  allowRemoteUrls?: boolean
-}
-
-export interface CapabilityMatchRequest {
-  models: Array<CapabilityModelContract>
-  cond: ModelConditionsContract
-}
-
-export interface CapabilityMatchResponse {
-  modelId?: string
-}
-
-export interface CapabilityModelCapability {
-  input: Array<'text' | 'image' | 'audio' | 'file'>
-  output: Array<'text' | 'image' | 'object' | 'structured' | 'embedding' | 'rerank'>
-  attachments?: CapabilityAttachmentContract
-  structuredAttachments?: CapabilityAttachmentContract
-  defaultForOutputType?: boolean
-}
-
-export interface CapabilityModelContract {
-  id: string
-  capabilities: Array<CapabilityModelCapability>
-}
 
 export interface CaptchaChallenge {
   challenge: string
@@ -478,13 +248,6 @@ export interface CaptchaVerificationInput {
 export interface Chunk {
   index: number
   content: string
-}
-
-export interface CompileScopeInput {
-  workspaceId: string
-  userId: string
-  selectors: Array<ScopeSelectorInput>
-  preferredSourceIds?: Array<string>
 }
 
 export interface ContentPolicyMatch {
@@ -514,72 +277,6 @@ export interface ContentPolicyScanResult {
   flags: Array<string>
 }
 
-export interface CopilotAccessProjection {
-  routeAllowed: boolean
-  managedTier: CopilotManagedTier
-  serverByok: boolean
-  localByok: boolean
-}
-
-export declare function copilotActionRecipe(actionId: string, actionVersion?: string | undefined | null): string
-
-export interface CopilotExecuteInput {
-  slot: string
-  builtInRouteId?: string
-  workspaceId?: string
-  userId?: string
-  localLeaseId?: string
-  access: CopilotAccessProjection
-  managedTargetId?: string
-  targetOverride?: CopilotTargetOverrideInput
-  request: unknown
-}
-
-export type CopilotManagedTier =  'Standard'|
-'Premium';
-
-export interface CopilotRouteCheckInput {
-  slot: string
-  builtInRouteId?: string
-  workspaceId?: string
-  userId?: string
-  localLeaseId?: string
-  access: CopilotAccessProjection
-  managedTargetId?: string
-  targetOverride?: CopilotTargetOverrideInput
-}
-
-export interface CopilotTargetOverrideInput {
-  profileId: string
-  modelId: string
-}
-
-export interface CreateByokLocalLeaseInput {
-  workspaceId: string
-  userId: string
-  providers: Array<CreateByokLocalLeaseProviderInput>
-}
-
-export interface CreateByokLocalLeaseProviderInput {
-  provider: string
-  name: string
-  description?: string
-  credential: string
-  definition: ByokProfileDefinitionInput
-  enabled: boolean
-}
-
-export interface CreateByokProfileInput {
-  workspaceId: string
-  provider: string
-  name: string
-  description?: string
-  credential: string
-  definition: ByokProfileDefinitionInput
-  enabled: boolean
-  actorUserId: string
-}
-
 /**
  * Converts markdown content to AFFiNE-compatible y-octo document binary.
  *
@@ -593,42 +290,6 @@ export interface CreateByokProfileInput {
  */
 export declare function createDocWithMarkdown(title: string, markdown: string, docId: string): Buffer
 
-export interface DocumentEmbeddingProjectionInput {
-  docId: string
-  revision: string
-  sourceHash: string
-  skipReason?: string
-  rootRevision?: string
-  units: Array<DocumentEmbeddingUnitInput>
-  deleted?: boolean
-}
-
-export interface DocumentEmbeddingUnitInput {
-  unitId: string
-  visibility: string
-  text: string
-  blockId?: string
-  elementId?: string
-  frameId?: string
-}
-
-export interface EmbeddingHealth {
-  enabled: boolean
-  state: string
-  reason?: string
-  pgvectorVersion?: string
-  schemaVersion?: number
-  workerRunning: boolean
-}
-
-export interface EnsureWorkspaceBlobArtifactInput {
-  workspaceId: string
-  blobId: string
-  mimeType: string
-  displayName?: string
-  fileName?: string
-  libraryOwned?: boolean
-}
 
 export declare function evaluateLocalRedirect(input: string, baseUrl: string, allowedBases: Array<string>): string
 
@@ -636,7 +297,6 @@ export declare function evaluateRedirectUri(input: string, baseUrl: string, allo
 
 export declare function fetchRemoteAttachment(request: RemoteAttachmentFetchRequest): Promise<RemoteAttachmentFetchResponse>
 
-export declare function fromModelName(modelName: string): Tokenizer | null
 
 export declare function getMime(input: Uint8Array): string
 
@@ -667,155 +327,6 @@ export interface InvalidationHealth {
   publishFailures: number
 }
 
-
-
-export declare function llmBuildCanonicalRequest(request: CanonicalChatRequestContract): LlmRequestContract
-
-export declare function llmBuildCanonicalStructuredRequest(request: CanonicalStructuredRequestContract): LlmStructuredRequestContract
-
-export declare function llmBuildEmbeddingRequest(request: LlmEmbeddingRequestContract): LlmEmbeddingRequestContract
-
-export declare function llmBuildImageRequestFromMessages(request: LlmImageRequestBuildContract): LlmImageRequestContract
-
-export declare function llmBuildRerankRequest(request: LlmRerankRequestContract): LlmRerankRequestContract
-
-export declare function llmCanonicalJsonSchemaHash(schema: any): string
-
-export interface LlmCoreMessage {
-  role: string
-  content: Array<any>
-}
-
-export interface LlmEmbeddingRequestContract {
-  model: string
-  inputs: Array<string>
-  dimensions?: number
-  taskType?: string
-}
-
-export declare function llmGetBuiltInPromptSpec(name: string): BuiltInPromptSpec | null
-
-export declare function llmGetBuiltInRouteOptions(name: string): BuiltInRouteOptions | null
-
-export declare function llmGetByokCatalog(): ByokCatalogOutput
-
-export declare function llmGetContractSchema(name: string): any
-
-export interface LlmImageInputContract {
-  kind: 'url' | 'data' | 'bytes'
-  url?: string
-  dataBase64?: string
-  data?: Array<number>
-  mediaType?: string
-  fileName?: string
-}
-
-export interface LlmImageOptionsContract {
-  n?: number
-  size?: string
-  aspectRatio?: string
-  quality?: string
-  outputFormat?: 'png' | 'jpeg' | 'webp'
-  outputCompression?: number
-  background?: string
-  seed?: number
-}
-
-export interface LlmImageProviderOptionsContract {
-  provider: 'openai' | 'gemini' | 'fal' | 'extra'
-  options?: {
-    input_fidelity?: string;
-    response_modalities?: string[];
-    model_name?: string;
-    image_size?: unknown;
-    aspect_ratio?: string;
-    num_images?: number;
-    enable_safety_checker?: boolean;
-    output_format?: 'jpeg' | 'png' | 'webp';
-    sync_mode?: boolean;
-    enable_prompt_expansion?: boolean;
-    loras?: unknown;
-    controlnets?: unknown;
-    extra?: unknown;
-    } | unknown
-  }
-
-export interface LlmImageRequestBuildContract {
-  model: string
-  messages: Array<PromptMessageContract>
-  options?: any
-}
-
-export interface LlmImageRequestContract {
-  model: string
-  prompt: string
-  operation: 'generate' | 'edit'
-  images?: Array<LlmImageInputContract>
-  mask?: LlmImageInputContract
-  options?: LlmImageOptionsContract
-  providerOptions?: LlmImageProviderOptionsContract
-}
-
-export declare function llmInferPromptModelConditions(messages: Array<PromptMessageContract>): ModelConditionsContract
-
-export declare function llmListBuiltInPromptSpecs(): Array<BuiltInPromptSpec>
-
-export declare function llmMatchModelCapabilities(payload: CapabilityMatchRequest): CapabilityMatchResponse
-
-export declare function llmMatchModelRegistry(request: ModelRegistryMatchRequest): ModelRegistryMatchResponse
-
-export declare function llmRenderBuiltInPrompt(request: BuiltInPromptRenderContract): PromptRenderResult
-
-export declare function llmRenderBuiltInSessionPrompt(request: BuiltInPromptSessionContract): PromptSessionResult
-
-export interface LlmRequestContract {
-  model: string
-  messages: Array<LlmCoreMessage>
-  stream?: boolean
-  maxTokens?: number
-  temperature?: number
-  tools?: Array<ToolContract>
-  toolChoice?: any
-  include?: Array<string>
-  reasoning?: any
-  responseSchema?: any
-  middleware?: any
-}
-
-export interface LlmRerankRequestContract {
-  model: string
-  query: string
-  candidates: Array<RerankCandidate>
-  topN?: number
-}
-
-export declare function llmResolveModelRegistryVariant(request: ModelRegistryResolveRequest): ModelRegistryResolveResponse
-
-export interface LlmStructuredRequestContract {
-  model: string
-  messages: Array<LlmCoreMessage>
-  schema: any
-  maxTokens?: number
-  temperature?: number
-  reasoning?: any
-  strict?: boolean
-  responseMimeType?: string
-  middleware?: any
-}
-
-export declare function llmValidateContract(name: string, value: any): any
-
-export declare function llmValidateJsonSchema(schema: any, value: any): any
-
-export interface MatchEmbeddingCandidatesInput {
-  requestId?: string
-  workspaceId: string
-  query: string
-  sourceKind: string
-  retrieval: RuntimeRetrievalScope
-  limit?: number
-}
-
 /**
  * Merge updates in form like `Y.applyUpdate(doc, update)` way and return the
  * result binary.
@@ -823,53 +334,6 @@ export interface MatchEmbeddingCandidatesInput {
 export declare function mergeUpdatesInApplyWay(updates: Array<Buffer>): Buffer
 
 export declare function mintChallengeResponse(resource: string, bits?: number | undefined | null): Promise<string>
-
-export interface ModelConditionsContract {
-  inputTypes?: Array<'text' | 'image' | 'audio' | 'file'>
-  attachmentKinds?: Array<'image' | 'audio' | 'file'>
-  attachmentSourceKinds?: Array<'url' | 'data' | 'bytes' | 'file_handle'>
-  hasRemoteAttachments?: boolean
-  modelId?: string
-  outputType?: 'text' | 'image' | 'object' | 'structured' | 'embedding' | 'rerank'
-}
-
-export interface ModelRegistryMatchRequest {
-  backendKind: 'openai_chat' | 'openai_responses' | 'anthropic' | 'cloudflare_workers_ai' | 'gemini_api' | 'gemini_vertex' | 'fal' | 'anthropic_vertex' | 'deepseek' | 'kimi' | 'opencode_go' | 'opencode_zen'
-  cond: ModelConditionsContract
-}
-
-export interface ModelRegistryMatchResponse {
-  variant?: ModelRegistryVariantContract
-}
-
-export interface ModelRegistryResolveRequest {
-  backendKind?: 'openai_chat' | 'openai_responses' | 'anthropic' | 'cloudflare_workers_ai' | 'gemini_api' | 'gemini_vertex' | 'fal' | 'anthropic_vertex' | 'deepseek' | 'kimi' | 'opencode_go' | 'opencode_zen'
-  modelId: string
-}
-
-export interface ModelRegistryResolveResponse {
-  variant?: ModelRegistryVariantContract
-  matchedBy?: string
-}
-
-export interface ModelRegistryRouteContract {
-  protocol?: 'openai_chat' | 'openai_responses' | 'openai_images' | 'anthropic' | 'gemini' | 'fal_image'
-  requestLayer?: 'anthropic' | 'chat_completions' | 'cloudflare_workers_ai' | 'responses' | 'openai_images' | 'fal' | 'vertex' | 'vertex_anthropic' | 'gemini_api' | 'gemini_vertex'
-}
-
-export interface ModelRegistryVariantContract {
-  backendKind: 'openai_chat' | 'openai_responses' | 'anthropic' | 'cloudflare_workers_ai' | 'gemini_api' | 'gemini_vertex' | 'fal' | 'anthropic_vertex' | 'deepseek' | 'kimi' | 'opencode_go' | 'opencode_zen'
-  canonicalKey: string
-  rawModelId: string
-  displayName?: string
-  aliases: Array<string>
-  legacyAliases?: Array<string>
-  capabilities: Array<CapabilityModelCapability>
-  protocol?: 'openai_chat' | 'openai_responses' | 'openai_images' | 'anthropic' | 'gemini' | 'fal_image'
-  requestLayer?: 'anthropic' | 'chat_completions' | 'cloudflare_workers_ai' | 'responses' | 'openai_images' | 'fal' | 'vertex' | 'vertex_anthropic' | 'gemini_api' | 'gemini_vertex'
-  routeOverrides?: Record<string, ModelRegistryRouteContract>
-  behaviorFlags?: Array<string>
-}
 
 export interface NativeCanvasProjection {
   version: number
@@ -992,22 +456,6 @@ export interface PermissionActionCatalogV1 {
   doc: Array<string>
 }
 
-export interface ProbeByokDraftInput {
-  workspaceId: string
-  provider: string
-  credential?: string
-  profileId?: string
-  expectedRevision?: number
-  definition: ByokProfileDefinitionInput
-  checks: Array<ByokProbeCheckInput>
-}
-
-export interface ProbeByokProfileInput {
-  workspaceId: string
-  profileId: string
-  checks: Array<ByokProbeCheckInput>
-}
-
 export declare function processImage(input: Buffer, maxEdge: number, keepExif: boolean): Promise<Buffer>
 
 export declare function projectDocCanvasFromBinary(docBin: Buffer, docId: string, revision: string): NativeCanvasProjection
@@ -1024,90 +472,12 @@ export type PromptBuiltin =  'Date'|
 'HasSelected'|
 'HasCurrentDoc';
 
-export interface PromptMessageContract {
-  role: 'system' | 'assistant' | 'user'
-  content: string
-  attachments?: Array<any>
-  params?: Record<string, any>
-  responseFormat?: PromptStructuredResponseContract
-}
-
-export interface PromptParamSpec {
-  default?: string
-  enumValues?: Array<string>
-}
-
-export interface PromptRenderResult {
-  messages: Array<PromptMessageContract>
-  warnings: Array<string>
-}
-
-export interface PromptSessionResult {
-  messages: Array<PromptMessageContract>
-  warnings: Array<string>
-  promptMessagePositions: Array<number>
-}
-
-export interface PromptSpecMessage {
-  role: 'system' | 'assistant' | 'user'
-  template: string
-}
-
-export interface PromptStructuredResponseContract {
-  type: 'json_schema'
-  responseSchemaJson: Record<string, unknown>
-  schemaHash: string
-  strict?: boolean
-}
-
-export interface ProviderDriverSpec {
-  driverId: string
-  providerType: string
-  models: Array<string>
-  routes: Array<ProviderRouteSpec>
-  hostOnly?: ProviderHostOnlySpec
-}
-
-export interface ProviderHostOnlySpec {
-  errorMapper?: string
-  structuredRetry?: boolean
-  providerToolAlias?: boolean
-}
-
-export interface ProviderRouteSpec {
-  kind: string
-  protocol: string
-  requestLayer?: string
-  supportsNativeFallback?: boolean
-  supportsToolLoop?: boolean
-  requestMiddlewares?: Array<string>
-  streamMiddlewares?: Array<string>
-  nodeTextMiddlewares?: Array<string>
-}
-
 export interface PublicDocMetaInput {
   id: string
   title?: string
 }
 
-export interface PutWorkspaceArtifactInput {
-  workspaceId: string
-  mimeType: string
-  displayName?: string
-  fileName?: string
-  libraryOwned?: boolean
-}
-
 export declare function readAllDocIdsFromRootDoc(docBin: Buffer, includeTrash?: boolean | undefined | null): Array<string>
-
-export interface ReadEmbeddingSourceContentInput {
-  workspaceId: string
-  sourceKind: string
-  sourceKey: string
-  retrieval: RuntimeRetrievalScope
-  maxChars?: number
-  cursor?: string
-}
 
 export interface RemoteAttachmentFetchRequest {
   url: string
@@ -1129,29 +499,6 @@ export interface RemoteAttachmentFetchResponse {
 export interface RemoteMimeTypeRequest {
   url: string
   timeoutMs?: number
-}
-
-export interface ReorderByokProfilesInput {
-  workspaceId: string
-  profiles: Array<ByokProfileOrderInput>
-  actorUserId: string
-}
-
-export interface ReplaceByokProfileInput {
-  workspaceId: string
-  profileId: string
-  expectedRevision: number
-  name: string
-  description?: string
-  definition: ByokProfileDefinitionInput
-  credential?: string
-  enabled: boolean
-  actorUserId: string
-}
-
-export interface RerankCandidate {
-  id?: string
-  text: string
 }
 
 export interface ResolvedEntitlement {
@@ -1193,14 +540,6 @@ export interface ResolveEntitlementInput {
 }
 
 export declare function resolveEntitlementV1(input: ResolveEntitlementInput): ResolvedEntitlement
-
-export interface RotateByokCredentialInput {
-  workspaceId: string
-  profileId: string
-  expectedRevision: number
-  credential: string
-  actorUserId: string
-}
 
 export interface RuntimeAdminGrantInput {
   targetType: string
@@ -1259,11 +598,6 @@ export interface RuntimeBlobMetadataBackfillResult {
   workspaceIds: Array<string>
 }
 
-export interface RuntimeByokEntitlement {
-  server: boolean
-  local: boolean
-}
-
 export interface RuntimeDocBlobRefsResult {
   scannedDocs: number
   parsedDocs: number
@@ -1310,63 +644,6 @@ export interface RuntimeDocumentCleanupReconcileResult {
   recovered: number
 }
 
-export interface RuntimeEmbeddingCandidate {
-  sourceKind: string
-  sourceKey: string
-  content: string
-  distance: number
-  docId?: string
-  artifactId?: string
-  unitId?: string
-  visibility?: string
-  blockId?: string
-  elementId?: string
-  frameId?: string
-  chunk: number
-}
-
-export interface RuntimeEmbeddingProgress {
-  total: number
-  embedded: number
-}
-
-export interface RuntimeEmbeddingQueueCounts {
-  pending: bigint | number
-  running: bigint | number
-  retryWait: bigint | number
-  ready: bigint | number
-  failed: bigint | number
-  expiredLeases: bigint | number
-  oldestPendingSeconds: bigint | number
-  activeVectorRows: bigint | number
-  inactiveVectorRows: bigint | number
-  indexBytes: bigint | number
-  retryingIndexes: bigint | number
-  maxIndexRetrySeconds: bigint | number
-}
-
-export interface RuntimeEmbeddingSourceContent {
-  content: string
-  /**
-   * Active materialization token. Changes whenever extracted content is
-   * replaced.
-   */
-  revision: string
-  mimeType?: string
-  name?: string
-  truncated: boolean
-  nextCursor?: string
-}
-
-export interface RuntimeEmbeddingWorkspaceState {
-  workspaceId: string
-  activeIndexId?: string
-  indexEpoch: bigint | number
-  runtimeState: string
-  reasonCode?: string
-}
-
-
 export interface RuntimeInviteAbuseActionRequired {
   action: string
   subjectKey: string
@@ -1382,9 +659,6 @@ export interface RuntimeInviteAbuseClaimedAction {
   actorUserId: string
   workspaceId: string
 }
-
-
-
 
 export interface RuntimeMailDeliveryQuotaDecision {
   allowed: boolean
@@ -1471,13 +745,6 @@ export interface RuntimeQuotaSourceInput {
 export interface RuntimeQuotaTargetDomainInput {
   domain: string
   count: number
-}
-
-export interface RuntimeRetrievalScope {
-  mode: string
-  requiredDocIds: Array<string>
-  requiredArtifactIds: Array<string>
-  preferredSourceIds: Array<string>
 }
 
 export interface RuntimeSearchQuery {
@@ -1568,16 +835,6 @@ export interface RuntimeStorageReservationMutation {
   mime?: string
 }
 
-export interface RuntimeTurnScopeSnapshot {
-  version: number
-  resolvedAt: string
-  selectors: Array<ScopeSelectorInput>
-  requiredDocIds: Array<string>
-  requiredArtifactIds: Array<string>
-  preferredSourceIds: Array<string>
-  retrieval: RuntimeRetrievalScope
-}
-
 export interface RuntimeUserQuotaState {
   plan: string
   seatLimit: number
@@ -1593,20 +850,6 @@ export interface RuntimeWorkspaceActionDecision {
   allowed: boolean
   retryAfterSeconds?: number
   reason?: string
-}
-
-export interface RuntimeWorkspaceArtifact {
-  id: string
-  workspaceId: string
-  contentHash: string
-  displayName?: string
-  fileName?: string
-  canonicalMediaType: string
-  size: bigint | number
-  storageScope: string
-  storageKey: string
-  status: string
-  libraryOwned: boolean
 }
 
 export interface RuntimeWorkspaceInviteLinkRecord {
@@ -1705,12 +948,6 @@ export interface SafeFetchResponse {
 
 export declare function scanContentPolicyV1(input: ContentPolicyScanInput): ContentPolicyScanResult
 
-export interface ScopeSelectorInput {
-  kind: string
-  id: string
-  name?: string
-  source: string
-}
 
 export interface SearchHighlight {
   field: string
@@ -1766,21 +1003,6 @@ export interface StorageRuntimeHealth {
 export interface StorageUploadUrlConfig {
   proxyUpload: boolean
   urlPrefix?: string
-}
-
-export interface SyncEmbeddingStateInput {
-  workspaceId: string
-  enabled: boolean
-  documents?: Array<DocumentEmbeddingProjectionInput>
-  reconcileDocuments?: boolean
-  priority?: number
-  waitForReadyMs?: number
-}
-
-export interface ToolContract {
-  name: string
-  description?: string
-  parameters: any
 }
 
 export interface TranscriptAudioSlice {
@@ -1857,7 +1079,6 @@ export declare function validateAppConfigValue(module: string, key: string, valu
  * document state.
  */
 export declare function validateDocUpdate(update: Buffer): Promise<boolean>
-
 
 export declare function verifyChallengeResponse(response: string, bits: number, resource: string): Promise<boolean>
 

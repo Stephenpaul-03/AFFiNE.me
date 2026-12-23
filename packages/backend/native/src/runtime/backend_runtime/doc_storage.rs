@@ -86,7 +86,6 @@ impl BackendRuntime {
         &mut transaction,
         &workspace_id,
         &doc_id,
-        self.embedding_schema_ready()?,
       )
       .await?;
     }
@@ -120,7 +119,6 @@ impl BackendRuntime {
       &mut transaction,
       &input.workspace_id,
       &input.doc_id,
-      self.embedding_schema_ready()?,
     )
     .await?;
     let should_create = match latest_history_timestamp(&mut transaction, &input.workspace_id, &input.doc_id).await? {
@@ -204,13 +202,6 @@ mod tests {
       .bind(timestamp)
       .execute(&pool)
       .await?;
-      sqlx::query(
-        "UPDATE workspaces SET last_check_embeddings=to_timestamp($2::bigint::double precision/1000) WHERE id=$1",
-      )
-      .bind(&workspace_id)
-      .bind(timestamp)
-      .execute(&pool)
-      .await?;
       let accepted = runtime
         .upsert_doc_snapshot(
           workspace_id.clone(),
@@ -227,11 +218,6 @@ mod tests {
           .fetch_one(&pool)
           .await?;
       assert_eq!(status, if accepted { "pending" } else { "fresh" });
-      let checked_at: DateTime<Utc> = sqlx::query_scalar("SELECT last_check_embeddings FROM workspaces WHERE id=$1")
-        .bind(&workspace_id)
-        .fetch_one(&pool)
-        .await?;
-      assert_eq!(checked_at.timestamp_millis(), if accepted { 0 } else { timestamp });
     }
     sqlx::query("DELETE FROM doc_blob_ref_projections WHERE workspace_id=$1")
       .bind(&workspace_id)

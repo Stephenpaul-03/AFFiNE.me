@@ -54,11 +54,7 @@ impl BackendRuntime {
   #[napi]
   pub async fn run_migrations(&self) -> Result<()> {
     let pool = self.pool().await?;
-    let embedding_health = migrate_all_tables(&pool).await.map_err(to_napi_error)?;
-    self
-      .apply_embedding_health(pool, embedding_health)
-      .await
-      .map_err(to_napi_error)?;
+    migrate_all_tables(&pool).await.map_err(to_napi_error)?;
     Ok(())
   }
 
@@ -98,11 +94,6 @@ impl BackendRuntime {
   }
 
   #[napi]
-  pub fn copilot_enabled(&self) -> Result<bool> {
-    Ok(self.config()?.copilot.enabled)
-  }
-
-  #[napi]
   pub fn node_crypto_private_key(&self) -> Result<String> {
     Ok(self.config()?.private_key.as_str().to_string())
   }
@@ -138,7 +129,6 @@ impl BackendRuntime {
       self.pool().await?,
       self.config()?.deployment,
       self.permission_telemetry.clone(),
-      self.embedding_schema_ready().map_err(to_napi_error)?,
       input,
     )
     .await
